@@ -85,10 +85,9 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private string _netDownText = "N/A";
 
-    // 采集状态
-    private string _monitorStatusText = "采集中";
-
-    private Brush _monitorStatusColor = WarningBrush;
+    // Agent 来源展示
+    private bool _isAntigravitySource;
+    private string _agentSourceDisplayName = "Claude Code";
 
     /// <summary>
     /// 属性变化事件
@@ -141,6 +140,8 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         _antigravityHasHookState = false;
         _antigravityLatchedMode = null;
         _antigravityLatchedByTimeout = false;
+        IsAntigravitySource = IsAntigravityMode;
+        AgentSourceDisplayName = IsAntigravityMode ? "Antigravity" : "Claude Code";
         if (IsAntigravityMode)
         {
             _antigravityRunning = IsAntigravityProcessRunning();
@@ -220,9 +221,6 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     public void UpdateHardwareData(HardwareData data)
     {
         _hwData = data;
-        bool ready = data.CpuTempValid && (data.GpuInactive || (data.GpuTempValid && data.GpuFreqValid));
-        MonitorStatusText = ready ? "LHM" : "部分缺失";
-        MonitorStatusColor = ready ? HealthyBrush : WarningBrush;
 
         if (data.CpuUsageValid) // CPU
         {
@@ -907,21 +905,21 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>
-    /// 采集状态文本
+    /// 当前 Agent 来源是否为 Antigravity
     /// </summary>
-    public string MonitorStatusText
+    public bool IsAntigravitySource
     {
-        get => _monitorStatusText;
-        set => SetProperty(ref _monitorStatusText, value, nameof(MonitorStatusText));
+        get => _isAntigravitySource;
+        set => SetProperty(ref _isAntigravitySource, value, nameof(IsAntigravitySource));
     }
 
     /// <summary>
-    /// 采集状态颜色
+    /// 当前 Agent 来源显示名称
     /// </summary>
-    public Brush MonitorStatusColor
+    public string AgentSourceDisplayName
     {
-        get => _monitorStatusColor;
-        set => SetProperty(ref _monitorStatusColor, value, nameof(MonitorStatusColor));
+        get => _agentSourceDisplayName;
+        set => SetProperty(ref _agentSourceDisplayName, value, nameof(AgentSourceDisplayName));
     }
 
     /// <summary>

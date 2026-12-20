@@ -253,7 +253,7 @@
             <!-- Main Content Grid -->
             <Grid Margin="12,10,12,10">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="106" />
+                    <ColumnDefinition Width="116" />
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
@@ -268,16 +268,17 @@
                         <!-- Top inner highlight -->
                         <Rectangle Height="1.2" VerticalAlignment="Top" Margin="10,0,10,0"
                                    Fill="{StaticResource TopSpecularLine}" IsHitTestVisible="False" />
-                        <Grid Margin="6,10,6,8">
+                        <Grid Margin="4,8,4,8">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
                         <StackPanel Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                    Margin="0,0,0,2"
                                     RenderOptions.EdgeMode="Unspecified">
                             <!-- Green LED Pod -->
-                            <Grid Width="58" Height="58" Margin="0,0,0,10">
+                            <Grid Width="58" Height="58" Margin="0,0,0,6">
                                 <!-- Outer ambient bloom driven by dynamic LedGreen -->
                                 <Ellipse Width="58" Height="58" Opacity="0.58">
                                     <Ellipse.Fill>
@@ -306,7 +307,7 @@
                             </Grid>
 
                             <!-- Yellow LED Pod -->
-                            <Grid Width="58" Height="58" Margin="0,0,0,10">
+                            <Grid Width="58" Height="58" Margin="0,0,0,6">
                                 <Ellipse Width="58" Height="58" Opacity="0.58">
                                     <Ellipse.Fill>
                                         <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
@@ -354,18 +355,49 @@
                             </Grid>
                         </StackPanel>
 
-                        <!-- Monitor Status Pill -->
-                        <Border Grid.Row="1" Margin="2,8,2,0" Padding="6,3"
+                        <!-- Active AI Agent Logo Badge -->
+                        <Border Grid.Row="1" Margin="0,6,0,0" Padding="6,5"
                                 Background="#58060B18" BorderBrush="#2EFFFFFF" BorderThickness="1"
-                                CornerRadius="8" HorizontalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Ellipse Width="6" Height="6" Margin="0,0,5,0"
-                                         Fill="{Binding MonitorStatusColor}" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding MonitorStatusText}"
-                                           Foreground="{Binding MonitorStatusColor}"
-                                           FontFamily="{StaticResource MonoFont}" FontSize="10.5" FontWeight="SemiBold"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
+                                CornerRadius="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <!-- Claude Code: icon + text -->
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsAntigravitySource}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <Image Source="pack://application:,,,/Resources/Claude.png"
+                                           Width="15" Height="15" Margin="0,0,5,0" Stretch="Uniform"
+                                           VerticalAlignment="Center"
+                                           RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <TextBlock Text="Claude Code"
+                                               Foreground="#E8EEF8"
+                                               FontFamily="{StaticResource DisplayFont}" FontSize="10.5" FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                                <!-- Antigravity: official horizontal logo image (icon + wordmark) -->
+                                <Image Source="pack://application:,,,/Resources/Antigravity.png"
+                                       Width="92" Stretch="Uniform"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       RenderOptions.BitmapScalingMode="HighQuality">
+                                    <Image.Style>
+                                        <Style TargetType="Image">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsAntigravitySource}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Image.Style>
+                                </Image>
+                            </Grid>
                         </Border>
                         </Grid>
                     </Grid>

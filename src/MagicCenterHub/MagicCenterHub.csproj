@@ -30,6 +30,8 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Resource Include="Resources\MagicCenterHub.ico" />
+    <Resource Include="Resources\Claude.png" />
+    <Resource Include="Resources\Antigravity.png" />
     <Resource Include="Resources\About\*.png" />
   </ItemGroup>
 
