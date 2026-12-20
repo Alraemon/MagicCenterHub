@@ -1,4 +1,4 @@
-# Antigravity Hook 调用脚本
+﻿# Antigravity Hook 调用脚本
 # 功能：从 stdin 读取 Antigravity hooks.json 事件载荷，并转发到 MagicCenterHub 命名管道
 # 管道：\\.\pipe\ClaudeCodeMagicCenterHub
 # 输出：始终在 stdout 返回合法的空 JSON 对象 {}，确保不阻塞 Antigravity 执行循环

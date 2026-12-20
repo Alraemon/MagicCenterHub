@@ -29,6 +29,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _antigravityRunning;
     private bool _antigravityHasHookState;
     private LedMode? _antigravityLatchedMode;
+    private bool _antigravityLatchedByTimeout;
     private DateTime? _ledPausedAt;
     private bool _resumeIdleTimer;
 
@@ -138,6 +139,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         _antigravityPostInvocationTimer?.Stop();
         _antigravityHasHookState = false;
         _antigravityLatchedMode = null;
+        _antigravityLatchedByTimeout = false;
         if (IsAntigravityMode)
         {
             _antigravityRunning = IsAntigravityProcessRunning();
@@ -164,6 +166,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             _antigravityRunning = false;
             _antigravityHasHookState = false;
             _antigravityLatchedMode = null;
+            _antigravityLatchedByTimeout = false;
             if (_currentLedMode != LedMode.BothOff)
                 SetLedModeInternal(LedMode.BothOff);
             return;
@@ -415,6 +418,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             _antigravityPostInvocationTimer?.Stop();
             _antigravityHasHookState = false;
             _antigravityLatchedMode = null;
+            _antigravityLatchedByTimeout = false;
             _antigravityRunning = IsAntigravityProcessRunning();
             SetLedModeInternal(_antigravityRunning ? LedMode.GreenOn : LedMode.BothOff);
             return;
@@ -449,6 +453,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             return;
 
         _antigravityLatchedMode = LedMode.YellowOn;
+        _antigravityLatchedByTimeout = true;
         SetLedMode(LedMode.YellowOn);
     }
 
@@ -474,22 +479,31 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             _antigravityRunning = true;
             _antigravityHasHookState = true;
 
+            // 若此前仅因超时兜底进入黄灯常亮，收到任意非 Stop 事件即表明会话已恢复运行，立即解除锁存
+            bool clearTimeoutLatch = _antigravityLatchedByTimeout &&
+                                     !string.Equals(msg.Event, "Stop", StringComparison.OrdinalIgnoreCase);
+
             // 新会话或新一轮用户消息开始（PreInvocation 且 invocationNum == 0）时解除错误/中止锁存
             bool isNewTurn = string.Equals(msg.Event, "SessionStart", StringComparison.OrdinalIgnoreCase) ||
                              (string.Equals(msg.Event, "PreInvocation", StringComparison.OrdinalIgnoreCase) && msg.InvocationNum == 0);
-            if (isNewTurn)
+            if (isNewTurn || clearTimeoutLatch)
+            {
                 _antigravityLatchedMode = null;
+                _antigravityLatchedByTimeout = false;
+            }
 
             LedMode nextMode = MapAntigravityEventToLedMode(msg);
             if (nextMode == LedMode.RedFlash)
             {
                 _antigravityLatchedMode = LedMode.RedFlash;
+                _antigravityLatchedByTimeout = false;
             }
             else if ((nextMode == LedMode.YellowFlash || nextMode == LedMode.YellowOn) &&
                      string.Equals(msg.Event, "Stop", StringComparison.OrdinalIgnoreCase) &&
                      _antigravityLatchedMode != LedMode.RedFlash)
             {
                 _antigravityLatchedMode = nextMode;
+                _antigravityLatchedByTimeout = false;
             }
 
             if (_antigravityLatchedMode is LedMode latchedMode)
