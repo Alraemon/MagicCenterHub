@@ -25,8 +25,10 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private DateTime _ledStartTime = DateTime.Now;
     private DispatcherTimer? _ledIdleTimer;
     private DispatcherTimer? _antigravityWatchTimer;
+    private DispatcherTimer? _antigravityPostInvocationTimer;
     private bool _antigravityRunning;
     private bool _antigravityHasHookState;
+    private LedMode? _antigravityLatchedMode;
     private DateTime? _ledPausedAt;
     private bool _resumeIdleTimer;
 
@@ -115,6 +117,10 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         _antigravityWatchTimer.Tick += (_, _) => UpdateAntigravityPresence();
         _antigravityWatchTimer.Start();
 
+        // PostInvocation 后 5 秒、PreInvocation 后 60 秒未收到下一事件时，兜底视为中止/中断并锁存黄灯常亮
+        _antigravityPostInvocationTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _antigravityPostInvocationTimer.Tick += OnAntigravityPostInvocationTimeout;
+
         RefreshAgentSourceState();
     }
 
@@ -129,7 +135,9 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     /// </summary>
     public void RefreshAgentSourceState()
     {
+        _antigravityPostInvocationTimer?.Stop();
         _antigravityHasHookState = false;
+        _antigravityLatchedMode = null;
         if (IsAntigravityMode)
         {
             _antigravityRunning = IsAntigravityProcessRunning();
@@ -152,8 +160,10 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         bool running = IsAntigravityProcessRunning();
         if (!running)
         {
+            _antigravityPostInvocationTimer?.Stop();
             _antigravityRunning = false;
             _antigravityHasHookState = false;
+            _antigravityLatchedMode = null;
             if (_currentLedMode != LedMode.BothOff)
                 SetLedModeInternal(LedMode.BothOff);
             return;
@@ -169,10 +179,16 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private static bool IsAntigravityProcessRunning()
     {
+        // 同时检测 Antigravity 桌面客户端 (Antigravity.exe) 与 VSCode 插件/CLI 后端 (agy.exe)
+        return IsAnyProcessRunning("Antigravity") || IsAnyProcessRunning("agy");
+    }
+
+    private static bool IsAnyProcessRunning(string processName)
+    {
         Process[] processes = [];
         try
         {
-            processes = Process.GetProcessesByName("Antigravity");
+            processes = Process.GetProcessesByName(processName);
             return processes.Length > 0;
         }
         catch
@@ -396,7 +412,9 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
         if (IsAntigravityMode)
         {
+            _antigravityPostInvocationTimer?.Stop();
             _antigravityHasHookState = false;
+            _antigravityLatchedMode = null;
             _antigravityRunning = IsAntigravityProcessRunning();
             SetLedModeInternal(_antigravityRunning ? LedMode.GreenOn : LedMode.BothOff);
             return;
@@ -423,6 +441,17 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         LedYellow = color.Yellow;
     }
 
+    private void OnAntigravityPostInvocationTimeout(object? sender, EventArgs e)
+    {
+        _antigravityPostInvocationTimer?.Stop();
+
+        if (!IsAntigravityMode || _antigravityLatchedMode == LedMode.RedFlash)
+            return;
+
+        _antigravityLatchedMode = LedMode.YellowOn;
+        SetLedMode(LedMode.YellowOn);
+    }
+
     /// <summary>
     /// 处理命名管道 hook 消息：按当前选择的 Agent 来源映射灯效
     /// </summary>
@@ -441,9 +470,55 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
         if (activeSource == "antigravity" && !string.IsNullOrWhiteSpace(msg.Event))
         {
+            _antigravityPostInvocationTimer?.Stop();
             _antigravityRunning = true;
             _antigravityHasHookState = true;
-            SetLedMode(MapAntigravityEventToLedMode(msg));
+
+            // 新会话或新一轮用户消息开始（PreInvocation 且 invocationNum == 0）时解除错误/中止锁存
+            bool isNewTurn = string.Equals(msg.Event, "SessionStart", StringComparison.OrdinalIgnoreCase) ||
+                             (string.Equals(msg.Event, "PreInvocation", StringComparison.OrdinalIgnoreCase) && msg.InvocationNum == 0);
+            if (isNewTurn)
+                _antigravityLatchedMode = null;
+
+            LedMode nextMode = MapAntigravityEventToLedMode(msg);
+            if (nextMode == LedMode.RedFlash)
+            {
+                _antigravityLatchedMode = LedMode.RedFlash;
+            }
+            else if ((nextMode == LedMode.YellowFlash || nextMode == LedMode.YellowOn) &&
+                     string.Equals(msg.Event, "Stop", StringComparison.OrdinalIgnoreCase) &&
+                     _antigravityLatchedMode != LedMode.RedFlash)
+            {
+                _antigravityLatchedMode = nextMode;
+            }
+
+            if (_antigravityLatchedMode is LedMode latchedMode)
+            {
+                if (_currentLedMode != latchedMode)
+                    SetLedMode(latchedMode);
+                else
+                    ResetLedIdleTimer();
+                return;
+            }
+
+            SetLedMode(nextMode);
+
+            if (string.Equals(msg.Event, "PostInvocation", StringComparison.OrdinalIgnoreCase))
+            {
+                if (_antigravityPostInvocationTimer is not null)
+                {
+                    _antigravityPostInvocationTimer.Interval = TimeSpan.FromSeconds(5);
+                    _antigravityPostInvocationTimer.Start();
+                }
+            }
+            else if (string.Equals(msg.Event, "PreInvocation", StringComparison.OrdinalIgnoreCase))
+            {
+                if (_antigravityPostInvocationTimer is not null)
+                {
+                    _antigravityPostInvocationTimer.Interval = TimeSpan.FromSeconds(60);
+                    _antigravityPostInvocationTimer.Start();
+                }
+            }
             return;
         }
 
@@ -839,6 +914,8 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     /// </summary>
     public void Dispose()
     {
+        _antigravityPostInvocationTimer?.Stop();
+        _antigravityPostInvocationTimer = null;
         _antigravityWatchTimer?.Stop();
         _antigravityWatchTimer = null;
         _ledIdleTimer?.Stop();

@@ -46,6 +46,11 @@ public class HookMessage
     /// 终止原因（用于 Stop 事件，如 "NO_TOOL_CALL"、"ERROR"、"USER_CANCELED"）
     /// </summary>
     public string? TerminationReason { get; set; }
+
+    /// <summary>
+    /// 当前回合内的模型调用序号（用于 PreInvocation / PostInvocation，0 表示新消息回合开始；-1 表示未提供）
+    /// </summary>
+    public int InvocationNum { get; set; } = -1;
 }
 
 /// <summary>
@@ -134,6 +139,11 @@ public class NamedPipeListenerService : IDisposable
                     ? prop.GetString()
                     : null;
 
+            int invocationNum = root.TryGetProperty("invocationNum", out JsonElement invElement) &&
+                                invElement.TryGetInt32(out int parsedInvNum)
+                ? parsedInvNum
+                : -1;
+
             HookMessage msg = new HookMessage
             {
                 LedMode = ledMode,
@@ -142,7 +152,8 @@ public class NamedPipeListenerService : IDisposable
                 Event = ReadString(root, "event"),
                 ToolName = ReadString(root, "toolName"),
                 Error = ReadString(root, "error"),
-                TerminationReason = ReadString(root, "terminationReason")
+                TerminationReason = ReadString(root, "terminationReason"),
+                InvocationNum = invocationNum
             };
 
             HookMessageReceived?.Invoke(msg);
