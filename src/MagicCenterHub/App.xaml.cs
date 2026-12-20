@@ -142,11 +142,11 @@ public partial class App : Application
         menu.Items.Add(new WinForms.ToolStripSeparator());
 
         // 菜单项
-        WinForms.ToolStripMenuItem toggleItem = CreateMenuItem("显隐主窗口", "☀", (s, e) => ToggleWindow());
+        WinForms.ToolStripMenuItem toggleItem = CreateMenuItem("显隐主窗口", (s, e) => ToggleWindow());
         menu.Items.Add(toggleItem);
 
         // 窗口位置子菜单
-        WinForms.ToolStripMenuItem posMenu = new WinForms.ToolStripMenuItem("  📍  窗口位置")
+        WinForms.ToolStripMenuItem posMenu = new WinForms.ToolStripMenuItem("  窗口位置")
         {
             ForeColor = Drawing.Color.FromArgb(220, 220, 220),
             Font = new Drawing.Font("Segoe UI", 10),
@@ -166,7 +166,7 @@ public partial class App : Application
             };
         }
 
-        WinForms.ToolStripMenuItem autoPositionItem = new WinForms.ToolStripMenuItem("  ✨  自动定位")
+        WinForms.ToolStripMenuItem autoPositionItem = new WinForms.ToolStripMenuItem("  自动定位")
         {
             ForeColor = Drawing.Color.FromArgb(220, 220, 220),
             Font = new Drawing.Font("Segoe UI", 10),
@@ -177,7 +177,7 @@ public partial class App : Application
         autoPositionItem.Click += (s, e) => _mainWindow?.MoveToAutoPosition();
         posMenu.DropDownItems.Add(autoPositionItem);
 
-        WinForms.ToolStripMenuItem resetItem = new WinForms.ToolStripMenuItem("  🖥  Default")
+        WinForms.ToolStripMenuItem resetItem = new WinForms.ToolStripMenuItem("  Default")
         {
             ForeColor = Drawing.Color.FromArgb(220, 220, 220),
             Font = new Drawing.Font("Segoe UI", 10),
@@ -189,7 +189,7 @@ public partial class App : Application
         posMenu.DropDownItems.Add(resetItem);
 
         // 全屏切换
-        WinForms.ToolStripMenuItem fullScreenItem = new WinForms.ToolStripMenuItem("  ⛶  全屏")
+        WinForms.ToolStripMenuItem fullScreenItem = new WinForms.ToolStripMenuItem("  全屏")
         {
             ForeColor = Drawing.Color.FromArgb(220, 220, 220),
             Font = new Drawing.Font("Segoe UI", 10),
@@ -204,7 +204,7 @@ public partial class App : Application
         {
             foreach (WindowPositionPreset preset in _mainWindow.Settings.PositionPresets)
             {
-                WinForms.ToolStripMenuItem presetItem = new WinForms.ToolStripMenuItem($"  📌  {preset.Name}")
+                WinForms.ToolStripMenuItem presetItem = new WinForms.ToolStripMenuItem($"  {preset.Name}")
                 {
                     ForeColor = Drawing.Color.FromArgb(220, 220, 220),
                     Font = new Drawing.Font("Segoe UI", 10),
@@ -223,16 +223,16 @@ public partial class App : Application
         menu.Opening += (_, _) =>
         {
             bool standby = _mainWindow?.IsInStandby == true;
-            toggleItem.Text = standby ? "  等待小屏连接" : "  ☀  显隐主窗口";
+            toggleItem.Text = standby ? "  等待小屏连接" : "  显隐主窗口";
             toggleItem.Enabled = !standby;
             posMenu.Enabled = !standby;
         };
 
-        menu.Items.Add(CreateMenuItem("设置", "⚙", (s, e) => OpenSettings()));
+        menu.Items.Add(CreateMenuItem("设置", (s, e) => OpenSettings()));
 
         menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add(CreateMenuItem("重启程序", "🔄", (s, e) => RestartApp()));
-        menu.Items.Add(CreateMenuItem("退出程序", "❌", (s, e) => _mainWindow?.ExitApp(), isExit: false));
+        menu.Items.Add(CreateMenuItem("重启程序", (s, e) => RestartApp()));
+        menu.Items.Add(CreateMenuItem("退出程序", (s, e) => _mainWindow?.ExitApp(), isExit: false));
 
         WinForms.ContextMenuStrip? oldMenu = _trayMenu;
         _trayMenu = menu;
@@ -241,9 +241,9 @@ public partial class App : Application
         oldMenu?.Dispose();
     }
 
-    private static WinForms.ToolStripMenuItem CreateMenuItem(string text, string icon, EventHandler onClick, bool isExit = false)
+    private static WinForms.ToolStripMenuItem CreateMenuItem(string text, EventHandler onClick, bool isExit = false)
     {
-        WinForms.ToolStripMenuItem item = new WinForms.ToolStripMenuItem($"  {icon}  {text}")
+        WinForms.ToolStripMenuItem item = new WinForms.ToolStripMenuItem($"  {text}")
         {
             ForeColor = isExit ? Drawing.Color.FromArgb(0xF0, 0x60, 0x80) : Drawing.Color.FromArgb(220, 220, 220),
             Font = new Drawing.Font("Segoe UI", 10)

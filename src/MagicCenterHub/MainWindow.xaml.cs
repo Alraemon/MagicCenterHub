@@ -72,6 +72,13 @@ public partial class MainWindow : Window
 
     internal void UpdateHudState(WinForms.Screen? screen, bool layoutChanged)
     {
+#if DEBUG
+        if (_settings.DebugPrimaryWindowMode)
+        {
+            ApplyDebugPrimaryWindowMode();
+            return;
+        }
+#endif
         bool standby = _settings.AutoStandbyOnHudDisconnect && screen == null;
         if (_standby == standby)
         {
@@ -115,6 +122,29 @@ public partial class MainWindow : Window
         _hwMonitor.Start(_settings.PollIntervalMs);
         StartLedAnimation();
     }
+
+#if DEBUG
+    private void ApplyDebugPrimaryWindowMode()
+    {
+        bool entering = !ShowInTaskbar || IsInStandby;
+        _standby = false;
+        _followHudPosition = false;
+        ShowInTaskbar = true;
+        Topmost = false;
+        if (entering)
+        {
+            if (_isFullScreen)
+                ToggleFullScreen();
+
+            CenterOnPrimaryScreen();
+        }
+        _viewModel.ResumeLed();
+        if (!IsVisible)
+            Show();
+        _hwMonitor.Start(_settings.PollIntervalMs);
+        StartLedAnimation();
+    }
+#endif
 
     private void StartLedAnimation()
     {
@@ -399,6 +429,15 @@ public partial class MainWindow : Window
     /// </summary>
     public void ApplySettings(Settings newSettings)
     {
+#if DEBUG
+        if (newSettings.DebugPrimaryWindowMode)
+        {
+            ApplyDebugPrimaryWindowMode();
+            _hwMonitor.UpdateInterval(newSettings.PollIntervalMs);
+            return;
+        }
+        ShowInTaskbar = false;
+#endif
         Topmost = newSettings.WindowTopMost;
         _hwMonitor.UpdateInterval(newSettings.PollIntervalMs);
     }

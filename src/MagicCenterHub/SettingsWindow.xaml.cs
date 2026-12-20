@@ -31,6 +31,9 @@ public partial class SettingsWindow : Window
     private readonly Action<Settings>? _onSaved;
     private readonly Action? _onPresetsChanged;
     private readonly Action<LedMode>? _onLedModeTest;
+#if DEBUG
+    private CheckBox? _chkDebugPrimaryWindow;
+#endif
     private Point _dragStartPoint;
     private bool _isDragging;
 
@@ -51,9 +54,47 @@ public partial class SettingsWindow : Window
         _onLedModeTest = onLedModeTest;
         Icon = IconHelper.CreateIcon("⚙", 0x7D, 0xD4, 0xD4);
         TxtAppVersion.Text = GetCurrentVersionText();
+#if DEBUG
+        AddDebugPrimaryWindowOption();
+#endif
         LoadValues();
         LoadPresets();
     }
+
+#if DEBUG
+    private void AddDebugPrimaryWindowOption()
+    {
+        _chkDebugPrimaryWindow = new CheckBox
+        {
+            Style = (Style)FindResource("SettingsSwitch")
+        };
+        System.Windows.Automation.AutomationProperties.SetName(_chkDebugPrimaryWindow, "主屏窗口模式（调试）");
+        DockPanel.SetDock(_chkDebugPrimaryWindow, Dock.Right);
+
+        Label label = new()
+        {
+            Content = "主屏窗口模式（Debug）",
+            Style = (Style)FindResource("FieldLabel"),
+            Target = _chkDebugPrimaryWindow
+        };
+        TextBlock description = new()
+        {
+            Text = "无 MagicBay 硬件时在主屏居中显示并显示在任务栏，跳过断开待机。仅 Debug 编译可见。",
+            Style = (Style)FindResource("SupportingText"),
+            Margin = new Thickness(0, 3, 0, 0)
+        };
+        StackPanel textPanel = new() { Margin = new Thickness(0, 0, 12, 0) };
+        textPanel.Children.Add(label);
+        textPanel.Children.Add(description);
+
+        DockPanel row = new();
+        row.Children.Add(_chkDebugPrimaryWindow);
+        row.Children.Add(textPanel);
+
+        GeneralDisplayPanel.Children.Add(new Border { Style = (Style)FindResource("RowDivider") });
+        GeneralDisplayPanel.Children.Add(row);
+    }
+#endif
 
     private static HttpClient CreateUpdateHttpClient()
     {
@@ -95,6 +136,10 @@ public partial class SettingsWindow : Window
         ChkHideHudTaskbar.IsChecked = _settings.HideHudTaskbar;
         ChkBlockHudCursor.IsChecked = _settings.BlockHudCursor;
         ChkHudStandby.IsChecked = _settings.AutoStandbyOnHudDisconnect;
+#if DEBUG
+        if (_chkDebugPrimaryWindow != null)
+            _chkDebugPrimaryWindow.IsChecked = _settings.DebugPrimaryWindowMode;
+#endif
 
         // 窗口位置
         if (_settings.AutoStandbyOnHudDisconnect && Application.Current.MainWindow is MainWindow { IsInStandby: false } main)
@@ -346,6 +391,9 @@ public partial class SettingsWindow : Window
         _settings.HideHudTaskbar = defaults.HideHudTaskbar;
         _settings.BlockHudCursor = defaults.BlockHudCursor;
         _settings.AutoStandbyOnHudDisconnect = defaults.AutoStandbyOnHudDisconnect;
+#if DEBUG
+        _settings.DebugPrimaryWindowMode = defaults.DebugPrimaryWindowMode;
+#endif
         _settings.CpuMaxTempC = defaults.CpuMaxTempC;
         _settings.GpuMaxTempC = defaults.GpuMaxTempC;
         _settings.PollIntervalMs = defaults.PollIntervalMs;
@@ -391,6 +439,10 @@ public partial class SettingsWindow : Window
         _settings.HideHudTaskbar = ChkHideHudTaskbar.IsChecked == true;
         _settings.BlockHudCursor = ChkBlockHudCursor.IsChecked == true;
         _settings.AutoStandbyOnHudDisconnect = ChkHudStandby.IsChecked == true;
+#if DEBUG
+        if (_chkDebugPrimaryWindow != null)
+            _settings.DebugPrimaryWindowMode = _chkDebugPrimaryWindow.IsChecked == true;
+#endif
 
         // 窗口位置
         if (double.TryParse(TxtWinLeft.Text, out double winLeft))

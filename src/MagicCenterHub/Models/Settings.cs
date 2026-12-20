@@ -35,6 +35,13 @@ public class Settings
     /// </summary>
     public bool AutoStandbyOnHudDisconnect { get; set; }
 
+#if DEBUG
+    /// <summary>
+    /// 调试用：在主屏幕上以普通窗口形式显示（仅 Debug 编译可用）。
+    /// </summary>
+    public bool DebugPrimaryWindowMode { get; set; }
+#endif
+
     /// <summary>
     /// CPU 温度上限（进度条满值，摄氏度）
     /// </summary>

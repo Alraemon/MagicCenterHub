@@ -54,7 +54,7 @@
                             <TextBlock Text="通用" Style="{StaticResource PageTitle}" />
                             <TextBlock Text="管理监控悬浮窗的启动和显示方式。" Style="{StaticResource SupportingText}" Margin="0,0,0,17" />
                             <Border Style="{StaticResource SettingsCard}">
-                                <StackPanel>
+                                <StackPanel x:Name="GeneralDisplayPanel">
                                     <TextBlock Text="启动与显示" Style="{StaticResource SectionTitle}" />
                                     <DockPanel>
                                         <CheckBox x:Name="ChkAutoStart" DockPanel.Dock="Right" Style="{StaticResource SettingsSwitch}"
