@@ -430,6 +430,7 @@ public partial class MainWindow : Window
     public void ApplySettings(Settings newSettings)
     {
         _hwMonitor.UpdateGpuIndex(newSettings.GpuIndex);
+        _viewModel.RefreshAgentSourceState();
 #if DEBUG
         if (newSettings.DebugPrimaryWindowMode)
         {

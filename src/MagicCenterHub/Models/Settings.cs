@@ -81,6 +81,11 @@ public class Settings
     /// LED 灯效空闲恢复时间（秒）。灯效改变后经过此时间自动恢复为 DefaultLedMode。0 表示不自动恢复
     /// </summary>
     public int LedIdleRestoreSeconds { get; set; } = 600;
+
+    /// <summary>
+    /// Agent 状态灯来源（"claudecode" 或 "antigravity"）
+    /// </summary>
+    public string AgentSource { get; set; } = "claudecode";
 }
 
 /// <summary>

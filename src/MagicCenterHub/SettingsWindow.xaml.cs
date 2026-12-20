@@ -162,6 +162,11 @@ public partial class SettingsWindow : Window
         TxtTempYellow.Text = _settings.ColorThresholds.TempYellow.ToString("F0");
 
         // LED 灯效
+        string agentSource = string.Equals(_settings.AgentSource, "antigravity", StringComparison.OrdinalIgnoreCase)
+            ? "antigravity"
+            : "claudecode";
+        CmbAgentSource.SelectedIndex = agentSource == "antigravity" ? 1 : 0;
+        UpdateAgentSourceHint(agentSource);
         int defaultLedMode = Math.Clamp(_settings.DefaultLedMode, 0, 19);
         CmbDefaultLedMode.SelectedIndex = defaultLedMode;
         TxtLedIdleRestore.Text = _settings.LedIdleRestoreSeconds.ToString();
@@ -403,6 +408,7 @@ public partial class SettingsWindow : Window
         _settings.PositionPresets = defaults.PositionPresets;
         _settings.DefaultLedMode = defaults.DefaultLedMode;
         _settings.LedIdleRestoreSeconds = defaults.LedIdleRestoreSeconds;
+        _settings.AgentSource = defaults.AgentSource;
 
         LoadValues();
         ChkAutoStart.IsChecked = false;
@@ -475,6 +481,10 @@ public partial class SettingsWindow : Window
             _settings.ColorThresholds.TempYellow = ty;
 
         // LED 灯效
+        if (CmbAgentSource.SelectedItem is ComboBoxItem selectedAgent && selectedAgent.Tag is string agentTag)
+        {
+            _settings.AgentSource = agentTag;
+        }
         if (CmbDefaultLedMode.SelectedItem is ComboBoxItem selectedMode && selectedMode.Tag is string tagStr && int.TryParse(tagStr, out int ledMode))
         {
             _settings.DefaultLedMode = ledMode;
@@ -501,6 +511,24 @@ public partial class SettingsWindow : Window
     {
         StatusText.Text = message;
         StatusText.Foreground = (Brush)FindResource("SettingsError");
+    }
+
+    private void CmbAgentSource_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (TxtAgentSourceHint == null)
+            return;
+
+        string source = CmbAgentSource.SelectedItem is ComboBoxItem item && item.Tag is string tag
+            ? tag
+            : "claudecode";
+        UpdateAgentSourceHint(source);
+    }
+
+    private void UpdateAgentSourceHint(string source)
+    {
+        TxtAgentSourceHint.Text = string.Equals(source, "antigravity", StringComparison.OrdinalIgnoreCase)
+            ? "Antigravity 灯效：未启动=全灭，待命/无错误完成=绿亮，运行中=绿闪，用户中止=黄亮，需用户介入=黄闪，发生错误=红闪。"
+            : "Claude Code 模式：通过命名管道接收 {\"ledMode\": 0-19} 直接控制灯效。";
     }
 
     private void LedTestMode_Click(object sender, RoutedEventArgs e)

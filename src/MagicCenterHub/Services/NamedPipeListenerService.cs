@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
 using System.Security.AccessControl;
@@ -7,14 +8,44 @@ using System.Text.Json;
 namespace MagicCenterHub.Services;
 
 /// <summary>
-/// 命名管道 hook 消息模型
+/// 命名管道 hook 消息模型（兼容 Claude Code 与 Antigravity）
 /// </summary>
 public class HookMessage
 {
     /// <summary>
-    /// LED 灯效模式编号（0-19）
+    /// LED 灯效模式编号（0-19）；为 -1 表示未直接指定
     /// </summary>
-    public int LedMode { get; set; }
+    public int LedMode { get; set; } = -1;
+
+    /// <summary>
+    /// 是否显式携带了 ledMode 字段
+    /// </summary>
+    public bool HasLedMode { get; set; }
+
+    /// <summary>
+    /// 来源 Agent（如 "claudecode"、"antigravity"），为空时兼容旧协议不过滤
+    /// </summary>
+    public string? Agent { get; set; }
+
+    /// <summary>
+    /// 生命周期事件名（如 Antigravity 的 "SessionStart"、"PreInvocation"、"PreToolUse"、"PostToolUse"、"PostInvocation"、"Stop"）
+    /// </summary>
+    public string? Event { get; set; }
+
+    /// <summary>
+    /// 工具名称（用于 PreToolUse / PostToolUse）
+    /// </summary>
+    public string? ToolName { get; set; }
+
+    /// <summary>
+    /// 错误信息（非空表示工具或回合出错）
+    /// </summary>
+    public string? Error { get; set; }
+
+    /// <summary>
+    /// 终止原因（用于 Stop 事件，如 "NO_TOOL_CALL"、"ERROR"、"USER_CANCELED"）
+    /// </summary>
+    public string? TerminationReason { get; set; }
 }
 
 /// <summary>
@@ -67,7 +98,7 @@ public class NamedPipeListenerService : IDisposable
 
                 await server.WaitForConnectionAsync(ct);
 
-                using StreamReader reader = new StreamReader(server, System.Text.Encoding.UTF8);
+                using StreamReader reader = new StreamReader(server, System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
                 string? line = await reader.ReadLineAsync(ct);
 
                 if (!string.IsNullOrWhiteSpace(line))
@@ -80,9 +111,10 @@ public class NamedPipeListenerService : IDisposable
             {
                 break;
             }
-            catch // 管道异常，短暂等待后重试
+            catch (Exception error) // 管道异常，记录并短暂等待后重试
             {
-                await Task.Delay(1000, ct);
+                Trace.TraceWarning($"命名管道监听异常：{error.Message}");
+                await Task.Delay(500, ct);
             }
         }
     }
@@ -91,22 +123,33 @@ public class NamedPipeListenerService : IDisposable
     {
         try
         {
-            using JsonDocument document = JsonDocument.Parse(json);
+            using JsonDocument document = JsonDocument.Parse(json.TrimStart('\uFEFF'));
             JsonElement root = document.RootElement;
-            int ledMode = root.TryGetProperty("ledMode", out JsonElement modeElement) &&
-                          modeElement.TryGetInt32(out int parsedLedMode)
-                ? parsedLedMode
-                : 0;
+            bool hasLedMode = root.TryGetProperty("ledMode", out JsonElement modeElement) &&
+                              modeElement.TryGetInt32(out int parsedLedMode);
+            int ledMode = hasLedMode ? modeElement.GetInt32() : -1;
+
+            static string? ReadString(JsonElement element, string name) =>
+                element.TryGetProperty(name, out JsonElement prop) && prop.ValueKind == JsonValueKind.String
+                    ? prop.GetString()
+                    : null;
 
             HookMessage msg = new HookMessage
             {
-                LedMode = ledMode
+                LedMode = ledMode,
+                HasLedMode = hasLedMode,
+                Agent = ReadString(root, "agent"),
+                Event = ReadString(root, "event"),
+                ToolName = ReadString(root, "toolName"),
+                Error = ReadString(root, "error"),
+                TerminationReason = ReadString(root, "terminationReason")
             };
 
             HookMessageReceived?.Invoke(msg);
         }
-        catch // JSON 解析失败，忽略
+        catch (Exception error) // JSON 解析失败，记录并忽略
         {
+            Trace.TraceWarning($"hook 消息解析失败：{error.Message}");
         }
     }
 

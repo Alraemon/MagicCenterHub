@@ -2,6 +2,7 @@ using MagicCenterHub.Effects;
 using MagicCenterHub.Models;
 using MagicCenterHub.Services;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -23,6 +24,9 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private ILedEffect _ledEffect;
     private DateTime _ledStartTime = DateTime.Now;
     private DispatcherTimer? _ledIdleTimer;
+    private DispatcherTimer? _antigravityWatchTimer;
+    private bool _antigravityRunning;
+    private bool _antigravityHasHookState;
     private DateTime? _ledPausedAt;
     private bool _resumeIdleTimer;
 
@@ -105,6 +109,89 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         // 初始化空闲恢复定时器
         _ledIdleTimer = new DispatcherTimer();
         _ledIdleTimer.Tick += OnLedIdleTimeout;
+
+        // 初始化 Antigravity 进程检测定时器
+        _antigravityWatchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _antigravityWatchTimer.Tick += (_, _) => UpdateAntigravityPresence();
+        _antigravityWatchTimer.Start();
+
+        RefreshAgentSourceState();
+    }
+
+    /// <summary>
+    /// 当前是否使用 Antigravity 作为 Agent 来源
+    /// </summary>
+    private bool IsAntigravityMode =>
+        string.Equals(_settings.AgentSource?.Trim(), "antigravity", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 当设置中的 Agent 来源变更时立即刷新灯效状态
+    /// </summary>
+    public void RefreshAgentSourceState()
+    {
+        _antigravityHasHookState = false;
+        if (IsAntigravityMode)
+        {
+            _antigravityRunning = IsAntigravityProcessRunning();
+            SetLedModeInternal(_antigravityRunning ? LedMode.GreenOn : LedMode.BothOff);
+        }
+        else
+        {
+            LedMode defaultMode = _settings.DefaultLedMode >= 0 && _settings.DefaultLedMode <= 19
+                ? (LedMode)_settings.DefaultLedMode
+                : LedMode.BothOff;
+            SetLedModeInternal(defaultMode);
+        }
+    }
+
+    private void UpdateAntigravityPresence()
+    {
+        if (!IsAntigravityMode)
+            return;
+
+        bool running = IsAntigravityProcessRunning();
+        if (!running)
+        {
+            _antigravityRunning = false;
+            _antigravityHasHookState = false;
+            if (_currentLedMode != LedMode.BothOff)
+                SetLedModeInternal(LedMode.BothOff);
+            return;
+        }
+
+        if (!_antigravityRunning || (!_antigravityHasHookState && _currentLedMode != LedMode.GreenOn))
+        {
+            _antigravityRunning = true;
+            _antigravityHasHookState = false;
+            SetLedModeInternal(LedMode.GreenOn);
+        }
+    }
+
+    private static bool IsAntigravityProcessRunning()
+    {
+        Process[] processes = [];
+        try
+        {
+            processes = Process.GetProcessesByName("Antigravity");
+            return processes.Length > 0;
+        }
+        catch
+        {
+            return false;
+        }
+        finally
+        {
+            foreach (Process proc in processes)
+                proc.Dispose();
+        }
+    }
+
+    private void SetLedModeInternal(LedMode mode)
+    {
+        _currentLedMode = mode;
+        _ledEffect = LedEffectFactory.Create(mode);
+        _ledStartTime = _ledPausedAt ?? DateTime.Now;
+        _ledIdleTimer?.Stop();
     }
 
     /// <summary>
@@ -158,8 +245,8 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             GpuUsagePercent = 0;
             GpuUsageColor = Brushes.Gray;
             GpuUsageBarColor = Brushes.Transparent;
-            GpuFreqText = "非活动状态";
-            GpuTempText = "非活动状态";
+            GpuFreqText = "";
+            GpuTempText = "N/A";
             GpuTempPercent = 0;
             GpuTempColor = Brushes.Gray;
             GpuTempBarColor = Brushes.Transparent;
@@ -301,11 +388,19 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>
-    /// LED 空闲超时，恢复为默认灯效
+    /// LED 空闲超时，恢复为默认灯效（Antigravity 模式：运行中恢复绿灯常亮，未运行恢复全灭）
     /// </summary>
     private void OnLedIdleTimeout(object? sender, EventArgs e)
     {
         _ledIdleTimer?.Stop();
+
+        if (IsAntigravityMode)
+        {
+            _antigravityHasHookState = false;
+            _antigravityRunning = IsAntigravityProcessRunning();
+            SetLedModeInternal(_antigravityRunning ? LedMode.GreenOn : LedMode.BothOff);
+            return;
+        }
 
         LedMode defaultMode = (LedMode)_settings.DefaultLedMode;
         if (_settings.DefaultLedMode >= 0 && _settings.DefaultLedMode <= 19)
@@ -329,14 +424,63 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>
-    /// 处理命名管道 hook 消息：设置灯效
+    /// 处理命名管道 hook 消息：按当前选择的 Agent 来源映射灯效
     /// </summary>
     public void HandleHookMessage(HookMessage msg)
     {
-        if (msg.LedMode >= 0 && msg.LedMode <= 19)
+        string activeSource = string.IsNullOrWhiteSpace(_settings.AgentSource)
+            ? "claudecode"
+            : _settings.AgentSource.Trim().ToLowerInvariant();
+
+        // 消息带 agent 标识时仅响应当前选中的来源；不带 agent 时兼容旧协议
+        if (!string.IsNullOrWhiteSpace(msg.Agent) &&
+            !string.Equals(msg.Agent.Trim(), activeSource, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (activeSource == "antigravity" && !string.IsNullOrWhiteSpace(msg.Event))
+        {
+            _antigravityRunning = true;
+            _antigravityHasHookState = true;
+            SetLedMode(MapAntigravityEventToLedMode(msg));
+            return;
+        }
+
+        if (msg.HasLedMode && msg.LedMode >= 0 && msg.LedMode <= 19)
             SetLedMode((LedMode)msg.LedMode);
         else
             SetLedMode(LedMode.Taichi);
+    }
+
+    /// <summary>
+    /// Antigravity 生命周期事件 → LED 灯效映射
+    /// 绿闪：正在运行；绿亮：无错误完成；黄亮：用户中止；黄闪：需要用户介入；红闪：发生错误
+    /// </summary>
+    private static LedMode MapAntigravityEventToLedMode(HookMessage msg)
+    {
+        return msg.Event switch
+        {
+            "SessionStart" or "PreInvocation" or "PostInvocation" => LedMode.GreenFlash,
+            "PreToolUse" => string.Equals(msg.ToolName, "ask_question", StringComparison.OrdinalIgnoreCase)
+                ? LedMode.YellowFlash
+                : LedMode.GreenFlash,
+            "PostToolUse" => !string.IsNullOrWhiteSpace(msg.Error)
+                ? LedMode.RedFlash
+                : LedMode.GreenFlash,
+            "Stop" => !string.IsNullOrWhiteSpace(msg.Error)
+                ? LedMode.RedFlash
+                : msg.TerminationReason?.ToUpperInvariant() switch
+                {
+                    "ERROR" => LedMode.RedFlash,
+                    "USER_CANCELED" => LedMode.YellowOn,
+                    "MAX_INVOCATIONS" or "MAX_FORCED_INVOCATIONS" or "MAX_TOKEN_BUDGET_EXCEEDED" => LedMode.YellowFlash,
+                    _ => LedMode.GreenOn
+                },
+            _ => msg.HasLedMode && msg.LedMode >= 0 && msg.LedMode <= 19
+                ? (LedMode)msg.LedMode
+                : LedMode.GreenFlash
+        };
     }
 
     private static string FormatBytesPerSec(double bps)
@@ -695,6 +839,8 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     /// </summary>
     public void Dispose()
     {
+        _antigravityWatchTimer?.Stop();
+        _antigravityWatchTimer = null;
         _ledIdleTimer?.Stop();
         _ledIdleTimer = null;
     }

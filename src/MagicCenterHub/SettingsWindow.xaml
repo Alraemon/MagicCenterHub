@@ -282,6 +282,16 @@
                                 <StackPanel>
                                     <TextBlock Text="默认行为" Style="{StaticResource SectionTitle}" />
                                     <DockPanel>
+                                        <ComboBox x:Name="CmbAgentSource" DockPanel.Dock="Right" Width="150"
+                                                  SelectionChanged="CmbAgentSource_SelectionChanged">
+                                            <ComboBoxItem Content="Claude Code" Tag="claudecode" />
+                                            <ComboBoxItem Content="Antigravity" Tag="antigravity" />
+                                        </ComboBox>
+                                        <Label Content="Agent 来源" Style="{StaticResource FieldLabel}" Target="{Binding ElementName=CmbAgentSource}" />
+                                    </DockPanel>
+                                    <TextBlock x:Name="TxtAgentSourceHint" Style="{StaticResource SupportingText}" Margin="0,8,0,0" />
+                                    <Border Style="{StaticResource RowDivider}" />
+                                    <DockPanel>
                                         <ComboBox x:Name="CmbDefaultLedMode" DockPanel.Dock="Right" Width="150">
                                             <ComboBoxItem Content="0 · 全灭" Tag="0" />
                                             <ComboBoxItem Content="1 · 同闪" Tag="1" />

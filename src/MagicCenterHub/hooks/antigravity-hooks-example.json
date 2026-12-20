@@ -1,0 +1,56 @@
+{
+  "magic-center-hub-led": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\Shaowen\\Documents\\CodePlayground\\MagicCenterHub\\src\\MagicCenterHub\\hooks\\send-antigravity-hook.ps1\"",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\Shaowen\\Documents\\CodePlayground\\MagicCenterHub\\src\\MagicCenterHub\\hooks\\send-antigravity-hook.ps1\"",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\Shaowen\\Documents\\CodePlayground\\MagicCenterHub\\src\\MagicCenterHub\\hooks\\send-antigravity-hook.ps1\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\Shaowen\\Documents\\CodePlayground\\MagicCenterHub\\src\\MagicCenterHub\\hooks\\send-antigravity-hook.ps1\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\Shaowen\\Documents\\CodePlayground\\MagicCenterHub\\src\\MagicCenterHub\\hooks\\send-antigravity-hook.ps1\"",
+        "timeout": 10
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\Shaowen\\Documents\\CodePlayground\\MagicCenterHub\\src\\MagicCenterHub\\hooks\\send-antigravity-hook.ps1\"",
+        "timeout": 10
+      }
+    ]
+  }
+}
