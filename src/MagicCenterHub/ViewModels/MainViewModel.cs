@@ -13,9 +13,10 @@ namespace MagicCenterHub.ViewModels;
 /// </summary>
 public class MainViewModel : INotifyPropertyChanged, IDisposable
 {
-    private static readonly Brush HealthyBrush = CreateFrozenBrush(Color.FromRgb(0x6F, 0xCF, 0x6F));
-    private static readonly Brush WarningBrush = CreateFrozenBrush(Color.FromRgb(0xF0, 0xA8, 0x40));
-    private static readonly Brush CriticalBrush = CreateFrozenBrush(Color.FromRgb(0xE0, 0x40, 0x50));
+    private static readonly Brush HealthyBrush = CreateFrozenBrush(Color.FromRgb(0x22, 0xF5, 0xA8));
+    private static readonly Brush WarningBrush = CreateFrozenBrush(Color.FromRgb(0xFF, 0xC8, 0x45));
+    private static readonly Brush CriticalBrush = CreateFrozenBrush(Color.FromRgb(0xFF, 0x4D, 0x79));
+    private static readonly Brush InactiveBrush = CreateFrozenBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, PropertyChangedEventArgs> PropertyChangedArgs = new();
 
     private readonly Settings _settings;
@@ -234,7 +235,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             CpuUsageText = "N/A";
             CpuUsagePercent = 0;
-            CpuUsageColor = Brushes.Gray;
+            CpuUsageColor = InactiveBrush;
             CpuUsageBarColor = Brushes.Transparent;
         }
 
@@ -254,7 +255,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             CpuTempText = "N/A";
             CpuTempPercent = 0;
-            CpuTempColor = Brushes.Gray;
+            CpuTempColor = InactiveBrush;
             CpuTempBarColor = Brushes.Transparent;
         }
 
@@ -262,12 +263,12 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             GpuUsageText = "非活动状态";
             GpuUsagePercent = 0;
-            GpuUsageColor = Brushes.Gray;
+            GpuUsageColor = InactiveBrush;
             GpuUsageBarColor = Brushes.Transparent;
             GpuFreqText = "";
             GpuTempText = "N/A";
             GpuTempPercent = 0;
-            GpuTempColor = Brushes.Gray;
+            GpuTempColor = InactiveBrush;
             GpuTempBarColor = Brushes.Transparent;
         }
         else
@@ -283,7 +284,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             {
                 GpuUsageText = "N/A";
                 GpuUsagePercent = 0;
-                GpuUsageColor = Brushes.Gray;
+                GpuUsageColor = InactiveBrush;
                 GpuUsageBarColor = Brushes.Transparent;
             }
 
@@ -303,7 +304,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             {
                 GpuTempText = "N/A";
                 GpuTempPercent = 0;
-                GpuTempColor = Brushes.Gray;
+                GpuTempColor = InactiveBrush;
                 GpuTempBarColor = Brushes.Transparent;
             }
         }
@@ -328,7 +329,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             MemoryText = "N/A";
             MemoryPercent = 0;
-            MemoryColor = Brushes.Gray;
+            MemoryColor = InactiveBrush;
             MemoryBarColor = Brushes.Transparent;
         }
 

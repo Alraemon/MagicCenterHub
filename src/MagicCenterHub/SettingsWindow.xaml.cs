@@ -52,7 +52,7 @@ public partial class SettingsWindow : Window
         _onSaved = onSaved;
         _onPresetsChanged = onPresetsChanged;
         _onLedModeTest = onLedModeTest;
-        Icon = IconHelper.CreateIcon("⚙", 0x7D, 0xD4, 0xD4);
+        Icon = IconHelper.CreateIcon("⚙", 0x00, 0xE5, 0xFF);
         TxtAppVersion.Text = GetCurrentVersionText();
 #if DEBUG
         AddDebugPrimaryWindowOption();
