@@ -1,6 +1,7 @@
 using LibreHardwareMonitor.Hardware;
 using MagicCenterHub.Models;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace MagicCenterHub.Services;
 
@@ -35,18 +36,37 @@ internal sealed class LibreHardwareProvider : IDisposable
         }
     }
 
-    public HardwareData Read()
+    public HardwareData Read(int gpuIndex = 0)
     {
         HardwareData data = new();
         IList<IHardware> devices = _computer.Hardware;
-        IHardware? gpu = devices.FirstOrDefault(device => device.Identifier.ToString().StartsWith("/gpu-intel-integrated/", StringComparison.Ordinal))
-            ?? devices.FirstOrDefault(device => device.HardwareType is HardwareType.GpuIntel or HardwareType.GpuNvidia or HardwareType.GpuAmd);
+        IHardware? gpu;
+        bool checkNvidiaPowerState = false;
+
+        if (gpuIndex == 1)
+        {
+            gpu = devices.FirstOrDefault(device => device.HardwareType == HardwareType.GpuNvidia);
+            checkNvidiaPowerState = true;
+            bool? powerActive = IsNvidiaDisplayActive();
+            if (gpu == null || powerActive == false)
+            {
+                data.GpuInactive = true;
+                gpu = null;
+            }
+        }
+        else
+        {
+            gpu = devices.FirstOrDefault(device => device.Identifier.ToString().StartsWith("/gpu-intel-integrated/", StringComparison.Ordinal))
+                ?? devices.FirstOrDefault(device => device.HardwareType == HardwareType.GpuIntel)
+                ?? devices.FirstOrDefault(device => device.HardwareType == HardwareType.GpuAmd)
+                ?? devices.FirstOrDefault(device => device.HardwareType == HardwareType.GpuNvidia);
+        }
 
         foreach (IHardware device in devices)
         {
             if (device.HardwareType == HardwareType.Memory && device.Identifier.ToString() != "/ram")
                 continue;
-            if (device != gpu && device.HardwareType is (HardwareType.GpuIntel or HardwareType.GpuNvidia or HardwareType.GpuAmd))
+            if (device.HardwareType is (HardwareType.GpuIntel or HardwareType.GpuNvidia or HardwareType.GpuAmd) && device != gpu)
                 continue;
 
             try
@@ -60,8 +80,92 @@ internal sealed class LibreHardwareProvider : IDisposable
             }
         }
 
+        if (checkNvidiaPowerState && !data.GpuUsageValid && !data.GpuTempValid && !data.GpuFreqValid)
+            data.GpuInactive = true;
+
         return data;
     }
+
+    /// <summary>
+    /// 通过 Windows PnP DEVPKEY_Device_PowerData 查询 NVIDIA 独显电源状态，不发送任何驱动请求以避免强行唤醒独显。
+    /// 返回 true 表示处于 D0 活动状态，false 表示处于低功耗/休眠状态，null 表示无法确定。
+    /// </summary>
+    private static bool? IsNvidiaDisplayActive()
+    {
+        try
+        {
+            const string displayClassGuid = "{4d36e968-e325-11ce-bfc1-08002be10318}";
+            const uint cmGetIdListFilterClass = 0x00000200;
+            const uint cmGetIdListFilterPresent = 0x00000100;
+            const uint cmLocateDevNodeNormal = 0;
+            const int powerDeviceD0 = 1;
+
+            if (CM_Get_Device_ID_List_SizeW(out uint bufferLen, displayClassGuid,
+                    cmGetIdListFilterClass | cmGetIdListFilterPresent) != 0 || bufferLen == 0)
+                return null;
+
+            char[] buffer = new char[bufferLen];
+            if (CM_Get_Device_ID_ListW(displayClassGuid, buffer, bufferLen,
+                    cmGetIdListFilterClass | cmGetIdListFilterPresent) != 0)
+                return null;
+
+            DevPropKey powerDataKey = new(new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), 32);
+            bool foundNvidia = false;
+            bool anyActive = false;
+
+            string[] deviceIds = new string(buffer).Split('\0', StringSplitOptions.RemoveEmptyEntries);
+            foreach (string deviceId in deviceIds)
+            {
+                if (!deviceId.StartsWith(@"PCI\VEN_10DE", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                foundNvidia = true;
+                if (CM_Locate_DevNodeW(out uint devInst, deviceId, cmLocateDevNodeNormal) != 0)
+                    continue;
+
+                uint dataSize = 64;
+                byte[] powerData = new byte[dataSize];
+                if (CM_Get_DevNode_PropertyW(devInst, ref powerDataKey, out uint propType, powerData, ref dataSize, 0) == 0 &&
+                    dataSize >= 8)
+                {
+                    // CM_POWER_DATA.PD_MostRecentPowerState 位于偏移 4（紧跟 PD_Size）
+                    int powerState = BitConverter.ToInt32(powerData, 4);
+                    if (powerState == powerDeviceD0)
+                        anyActive = true;
+                }
+                else
+                {
+                    return null;
+                }
+            }
+
+            return foundNvidia ? anyActive : false;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DevPropKey(Guid fmtid, uint pid)
+    {
+        public Guid FmtId = fmtid;
+        public uint Pid = pid;
+    }
+
+    [DllImport("CfgMgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern int CM_Get_Device_ID_List_SizeW(out uint pulLen, string pszFilter, uint ulFlags);
+
+    [DllImport("CfgMgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern int CM_Get_Device_ID_ListW(string pszFilter, [Out] char[] buffer, uint bufferLen, uint ulFlags);
+
+    [DllImport("CfgMgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern int CM_Locate_DevNodeW(out uint pdnDevInst, string pDeviceID, uint ulFlags);
+
+    [DllImport("CfgMgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern int CM_Get_DevNode_PropertyW(uint dnDevInst, ref DevPropKey propertyKey,
+        out uint propertyType, [Out] byte[] propertyBuffer, ref uint propertyBufferSize, uint ulFlags);
 
     private static void ReadSensors(HardwareType type, ISensor[] sensors, HardwareData data)
     {

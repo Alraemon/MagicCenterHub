@@ -113,7 +113,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     public void UpdateHardwareData(HardwareData data)
     {
         _hwData = data;
-        bool ready = data.CpuTempValid && data.GpuTempValid && data.GpuFreqValid;
+        bool ready = data.CpuTempValid && (data.GpuInactive || (data.GpuTempValid && data.GpuFreqValid));
         MonitorStatusText = ready ? "LHM" : "部分缺失";
         MonitorStatusColor = ready ? HealthyBrush : WarningBrush;
 
@@ -152,39 +152,54 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             CpuTempBarColor = Brushes.Transparent;
         }
 
-        if (data.GpuUsageValid) // GPU
+        if (data.GpuInactive) // GPU 非活动状态（如独显休眠）
         {
-            GpuUsageText = $"{data.GpuUsage:F1}%";
-            GpuUsagePercent = data.GpuUsage;
-            GpuUsageColor = GetBrushForValue(data.GpuUsage, _settings.ColorThresholds.UsageGreen, _settings.ColorThresholds.UsageYellow);
-            GpuUsageBarColor = GpuUsageColor;
-        }
-        else
-        {
-            GpuUsageText = "N/A";
+            GpuUsageText = "非活动状态";
             GpuUsagePercent = 0;
             GpuUsageColor = Brushes.Gray;
             GpuUsageBarColor = Brushes.Transparent;
-        }
-
-        if (data.GpuFreqValid) // GPU 频率
-            GpuFreqText = $"{data.GpuFreqMHz:F0} MHz";
-        else
-            GpuFreqText = "N/A";
-
-        if (data.GpuTempValid)
-        {
-            GpuTempText = $"{data.GpuTemp:F0}°C";
-            GpuTempPercent = _settings.GpuMaxTempC > 0 ? data.GpuTemp / _settings.GpuMaxTempC * 100 : 0;
-            GpuTempColor = GetBrushForValue(data.GpuTemp, _settings.ColorThresholds.TempGreen, _settings.ColorThresholds.TempYellow);
-            GpuTempBarColor = GpuTempColor;
-        }
-        else
-        {
-            GpuTempText = "N/A";
+            GpuFreqText = "非活动状态";
+            GpuTempText = "非活动状态";
             GpuTempPercent = 0;
             GpuTempColor = Brushes.Gray;
             GpuTempBarColor = Brushes.Transparent;
+        }
+        else
+        {
+            if (data.GpuUsageValid) // GPU
+            {
+                GpuUsageText = $"{data.GpuUsage:F1}%";
+                GpuUsagePercent = data.GpuUsage;
+                GpuUsageColor = GetBrushForValue(data.GpuUsage, _settings.ColorThresholds.UsageGreen, _settings.ColorThresholds.UsageYellow);
+                GpuUsageBarColor = GpuUsageColor;
+            }
+            else
+            {
+                GpuUsageText = "N/A";
+                GpuUsagePercent = 0;
+                GpuUsageColor = Brushes.Gray;
+                GpuUsageBarColor = Brushes.Transparent;
+            }
+
+            if (data.GpuFreqValid) // GPU 频率
+                GpuFreqText = $"{data.GpuFreqMHz:F0} MHz";
+            else
+                GpuFreqText = "N/A";
+
+            if (data.GpuTempValid)
+            {
+                GpuTempText = $"{data.GpuTemp:F0}°C";
+                GpuTempPercent = _settings.GpuMaxTempC > 0 ? data.GpuTemp / _settings.GpuMaxTempC * 100 : 0;
+                GpuTempColor = GetBrushForValue(data.GpuTemp, _settings.ColorThresholds.TempGreen, _settings.ColorThresholds.TempYellow);
+                GpuTempBarColor = GpuTempColor;
+            }
+            else
+            {
+                GpuTempText = "N/A";
+                GpuTempPercent = 0;
+                GpuTempColor = Brushes.Gray;
+                GpuTempBarColor = Brushes.Transparent;
+            }
         }
 
         if (data.MemoryValid && data.MemoryTotalGB > 0) // 内存

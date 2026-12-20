@@ -14,11 +14,13 @@ public sealed class HardwareMonitorService : IDisposable
     private volatile PeriodicTimer? _timer;
     private Task _worker = Task.CompletedTask;
     private int _restartRequested;
+    private int _gpuIndex;
 
     public event Action<HardwareData>? DataUpdated;
 
-    public void Start(int intervalMs = 3000)
+    public void Start(int intervalMs = 3000, int gpuIndex = 0)
     {
+        Interlocked.Exchange(ref _gpuIndex, Math.Clamp(gpuIndex, 0, 1));
         if (_timer != null)
             return;
 
@@ -39,6 +41,11 @@ public sealed class HardwareMonitorService : IDisposable
     {
         if (_timer != null)
             _timer.Period = TimeSpan.FromMilliseconds(Math.Max(500, intervalMs));
+    }
+
+    public void UpdateGpuIndex(int gpuIndex)
+    {
+        Interlocked.Exchange(ref _gpuIndex, Math.Clamp(gpuIndex, 0, 1));
     }
 
     private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs args)
@@ -63,7 +70,7 @@ public sealed class HardwareMonitorService : IDisposable
                         provider = null;
                     }
                     provider ??= new LibreHardwareProvider();
-                    snapshot = provider.Read();
+                    snapshot = provider.Read(Volatile.Read(ref _gpuIndex));
                 }
                 catch (Exception error)
                 {

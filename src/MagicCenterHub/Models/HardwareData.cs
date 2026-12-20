@@ -121,6 +121,11 @@ public class HardwareData
     public bool GpuFreqValid { get; set; }
 
     /// <summary>
+    /// 所选 GPU（如 NVIDIA 独显）是否处于非活动状态（休眠/未唤醒/无读数）
+    /// </summary>
+    public bool GpuInactive { get; set; }
+
+    /// <summary>
     /// 内存数据是否有效
     /// </summary>
     public bool MemoryValid { get; set; }

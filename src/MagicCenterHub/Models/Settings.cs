@@ -58,6 +58,11 @@ public class Settings
     public int PollIntervalMs { get; set; } = 3000;
 
     /// <summary>
+    /// 监控的 GPU 编号（0 = GPU 0 核显，1 = GPU 1 NVIDIA 独显）
+    /// </summary>
+    public int GpuIndex { get; set; } = 0;
+
+    /// <summary>
     /// 三档颜色阈值配置
     /// </summary>
     public ColorThresholds ColorThresholds { get; set; } = new();

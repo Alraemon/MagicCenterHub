@@ -189,8 +189,18 @@
                                         <TextBox x:Name="TxtPollInterval" DockPanel.Dock="Right" Style="{StaticResource NumberField}" />
                                         <Label Content="轮询间隔（毫秒）" Style="{StaticResource FieldLabel}" Target="{Binding ElementName=TxtPollInterval}" />
                                     </DockPanel>
-                                    <TextBlock Text="最短 500 毫秒。若温度显示 N/A，请检查 PawnIO 驱动和管理员权限。"
+                                    <Border Style="{StaticResource RowDivider}" />
+                                    <DockPanel>
+                                        <ComboBox x:Name="CmbGpuIndex" DockPanel.Dock="Right" Width="190">
+                                            <ComboBoxItem Content="GPU 0（核显）" Tag="0" />
+                                            <ComboBoxItem Content="GPU 1（NVIDIA 独显）" Tag="1" />
+                                        </ComboBox>
+                                        <Label Content="监控 GPU" Style="{StaticResource FieldLabel}" Target="{Binding ElementName=CmbGpuIndex}" />
+                                    </DockPanel>
+                                    <TextBlock Text="选择 GPU 1 时若 NVIDIA 独显处于休眠状态，将显示「非活动状态」且不会强行唤醒。"
                                                Style="{StaticResource SupportingText}" Margin="0,8,0,0" />
+                                    <TextBlock Text="最短 500 毫秒。若温度显示 N/A，请检查 PawnIO 驱动和管理员权限。"
+                                               Style="{StaticResource SupportingText}" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource SettingsCard}">

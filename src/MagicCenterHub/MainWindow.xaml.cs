@@ -119,7 +119,7 @@ public partial class MainWindow : Window
         _viewModel.ResumeLed();
         if (!IsVisible)
             Show();
-        _hwMonitor.Start(_settings.PollIntervalMs);
+        _hwMonitor.Start(_settings.PollIntervalMs, _settings.GpuIndex);
         StartLedAnimation();
     }
 
@@ -141,7 +141,7 @@ public partial class MainWindow : Window
         _viewModel.ResumeLed();
         if (!IsVisible)
             Show();
-        _hwMonitor.Start(_settings.PollIntervalMs);
+        _hwMonitor.Start(_settings.PollIntervalMs, _settings.GpuIndex);
         StartLedAnimation();
     }
 #endif
@@ -429,6 +429,7 @@ public partial class MainWindow : Window
     /// </summary>
     public void ApplySettings(Settings newSettings)
     {
+        _hwMonitor.UpdateGpuIndex(newSettings.GpuIndex);
 #if DEBUG
         if (newSettings.DebugPrimaryWindowMode)
         {

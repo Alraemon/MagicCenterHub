@@ -149,6 +149,7 @@ public partial class SettingsWindow : Window
 
         // 采集间隔
         TxtPollInterval.Text = _settings.PollIntervalMs.ToString();
+        CmbGpuIndex.SelectedIndex = Math.Clamp(_settings.GpuIndex, 0, 1);
 
         // 温度上限
         TxtCpuMaxTemp.Text = _settings.CpuMaxTempC.ToString("F0");
@@ -397,6 +398,7 @@ public partial class SettingsWindow : Window
         _settings.CpuMaxTempC = defaults.CpuMaxTempC;
         _settings.GpuMaxTempC = defaults.GpuMaxTempC;
         _settings.PollIntervalMs = defaults.PollIntervalMs;
+        _settings.GpuIndex = defaults.GpuIndex;
         _settings.ColorThresholds = defaults.ColorThresholds;
         _settings.PositionPresets = defaults.PositionPresets;
         _settings.DefaultLedMode = defaults.DefaultLedMode;
@@ -453,6 +455,8 @@ public partial class SettingsWindow : Window
         // 采集间隔
         if (int.TryParse(TxtPollInterval.Text, out int pollMs) && pollMs >= 500)
             _settings.PollIntervalMs = pollMs;
+        if (CmbGpuIndex.SelectedItem is ComboBoxItem selectedGpu && selectedGpu.Tag is string gpuTag && int.TryParse(gpuTag, out int gpuIndex))
+            _settings.GpuIndex = Math.Clamp(gpuIndex, 0, 1);
 
         // 温度上限
         if (double.TryParse(TxtCpuMaxTemp.Text, out double cpuMax))
