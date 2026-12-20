@@ -43,6 +43,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     // CPU
     private string _cpuUsageText = "N/A";
 
+    private string _cpuNameText = string.Empty;
     private string _cpuFreqText = "N/A";
     private string _cpuTempText = "N/A";
     private double _cpuUsagePercent;
@@ -55,6 +56,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     // GPU
     private string _gpuUsageText = "N/A";
 
+    private string _gpuNameText = string.Empty;
     private string _gpuFreqText = "N/A";
     private string _gpuTempText = "N/A";
     private double _gpuUsagePercent;
@@ -222,6 +224,8 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         _hwData = data;
 
+        CpuNameText = data.CpuName;
+
         if (data.CpuUsageValid) // CPU
         {
             CpuUsageText = $"{data.CpuUsage:F1}%";
@@ -256,6 +260,8 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             CpuTempColor = InactiveBrush;
             CpuTempBarColor = Brushes.Transparent;
         }
+
+        GpuNameText = data.GpuName;
 
         if (data.GpuInactive) // GPU 非活动状态（如独显休眠）
         {
@@ -644,6 +650,15 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>
+    /// CPU 型号名称文本
+    /// </summary>
+    public string CpuNameText
+    {
+        get => _cpuNameText;
+        set => SetProperty(ref _cpuNameText, value, nameof(CpuNameText));
+    }
+
+    /// <summary>
     /// CPU 频率文本
     /// </summary>
     public string CpuFreqText
@@ -722,6 +737,15 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         get => _gpuUsageText;
         set => SetProperty(ref _gpuUsageText, value, nameof(GpuUsageText));
+    }
+
+    /// <summary>
+    /// GPU 型号名称文本
+    /// </summary>
+    public string GpuNameText
+    {
+        get => _gpuNameText;
+        set => SetProperty(ref _gpuNameText, value, nameof(GpuNameText));
     }
 
     /// <summary>

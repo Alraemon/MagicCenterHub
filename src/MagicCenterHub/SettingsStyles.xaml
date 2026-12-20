@@ -446,7 +446,8 @@
                         <Border Background="{StaticResource SettingsSidebarGlass}"
                                 BorderBrush="{StaticResource SettingsLine}"
                                 BorderThickness="0,0,1,0" Padding="12,18">
-                            <TabPanel IsItemsHost="True" VerticalAlignment="Top" KeyboardNavigation.TabIndex="1" />
+                            <StackPanel IsItemsHost="True" Orientation="Vertical" VerticalAlignment="Top"
+                                        KeyboardNavigation.TabIndex="1" />
                         </Border>
                         <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Column="1"
                                           ContentSource="SelectedContent" KeyboardNavigation.TabIndex="2" />
@@ -460,8 +461,8 @@
         <Setter Property="Foreground" Value="{StaticResource SettingsMuted}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Margin" Value="0,0,0,6" />
-        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="MinHeight" Value="44" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>

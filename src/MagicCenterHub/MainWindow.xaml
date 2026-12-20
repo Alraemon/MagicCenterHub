@@ -12,6 +12,7 @@
         MouseRightButtonDown="Window_MouseRightButtonDown" PreviewKeyDown="Window_PreviewKeyDown">
     <Window.Resources>
         <utils:PercentToWidthConverter x:Key="PercentToWidthConverter" />
+        <utils:ColorToGlowOpacityConverter x:Key="ColorToGlowOpacityConverter" />
 
         <!-- Core Cyberpunk Glassmorphism Fonts -->
         <FontFamily x:Key="DisplayFont">Bahnschrift, Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI</FontFamily>
@@ -38,11 +39,11 @@
         <SolidColorBrush x:Key="TextMuted" Color="#8FA3BE" />
         <SolidColorBrush x:Key="TrackSurface" Color="#66050914" />
 
-        <!-- Layered Frosted Glass Brushes -->
+        <!-- Solid Opaque Deep Cosmic Shell Base (Glassmorphism lives inside layered cards) -->
         <LinearGradientBrush x:Key="WindowGlassBg" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#E6070B18" Offset="0" />
-            <GradientStop Color="#DE0B0D20" Offset="0.52" />
-            <GradientStop Color="#E4110B22" Offset="1" />
+            <GradientStop Color="#FF070B18" Offset="0" />
+            <GradientStop Color="#FF0B0D20" Offset="0.52" />
+            <GradientStop Color="#FF110B22" Offset="1" />
         </LinearGradientBrush>
 
         <LinearGradientBrush x:Key="WindowOuterBorder" StartPoint="0,0" EndPoint="1,1">
@@ -157,17 +158,51 @@
             </DrawingBrush.Drawing>
         </DrawingBrush>
 
-        <!-- LED Glass Specular Dome Highlight -->
-        <RadialGradientBrush x:Key="LedGlassHighlight" Center="0.34,0.28" GradientOrigin="0.34,0.28" RadiusX="0.48" RadiusY="0.42">
-            <GradientStop Color="#CCFFFFFF" Offset="0" />
-            <GradientStop Color="#52FFFFFF" Offset="0.35" />
+        <!-- LED Glass Specular Dome Highlight (brighter incandescent core when lit) -->
+        <RadialGradientBrush x:Key="LedGlassHighlight" Center="0.42,0.36" GradientOrigin="0.38,0.3" RadiusX="0.52" RadiusY="0.48">
+            <GradientStop Color="#EEFFFFFF" Offset="0" />
+            <GradientStop Color="#72FFFFFF" Offset="0.34" />
+            <GradientStop Color="#1AFFFFFF" Offset="0.68" />
+            <GradientStop Color="#00FFFFFF" Offset="1" />
+        </RadialGradientBrush>
+
+        <!-- Bright Core Boost Overlay (only visible when LED is lit) -->
+        <RadialGradientBrush x:Key="LedCoreBoost" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+            <GradientStop Color="#5CFFFFFF" Offset="0" />
+            <GradientStop Color="#22FFFFFF" Offset="0.58" />
             <GradientStop Color="#00FFFFFF" Offset="1" />
         </RadialGradientBrush>
 
         <RadialGradientBrush x:Key="LedBezelFill" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
-            <GradientStop Color="#FF050811" Offset="0.72" />
-            <GradientStop Color="#FF19223B" Offset="0.94" />
-            <GradientStop Color="#FF334155" Offset="1" />
+            <GradientStop Color="#FF060A14" Offset="0.76" />
+            <GradientStop Color="#FF11192B" Offset="0.93" />
+            <GradientStop Color="#FF1F2B44" Offset="1" />
+        </RadialGradientBrush>
+
+        <!-- Unlit Tinted Glass Lenses (deep realistic color, never pure black) -->
+        <RadialGradientBrush x:Key="LedGreenOffGlass" Center="0.45,0.4" GradientOrigin="0.4,0.35" RadiusX="0.55" RadiusY="0.55">
+            <GradientStop Color="#FF155E40" Offset="0" />
+            <GradientStop Color="#FF0B3826" Offset="0.6" />
+            <GradientStop Color="#FF051A12" Offset="1" />
+        </RadialGradientBrush>
+
+        <RadialGradientBrush x:Key="LedYellowOffGlass" Center="0.45,0.4" GradientOrigin="0.4,0.35" RadiusX="0.55" RadiusY="0.55">
+            <GradientStop Color="#FF6A480E" Offset="0" />
+            <GradientStop Color="#FF3E2907" Offset="0.6" />
+            <GradientStop Color="#FF1D1303" Offset="1" />
+        </RadialGradientBrush>
+
+        <RadialGradientBrush x:Key="LedRedOffGlass" Center="0.45,0.4" GradientOrigin="0.4,0.35" RadiusX="0.55" RadiusY="0.55">
+            <GradientStop Color="#FF6B1830" Offset="0" />
+            <GradientStop Color="#FF3F0D1B" Offset="0.6" />
+            <GradientStop Color="#FF1E060D" Offset="1" />
+        </RadialGradientBrush>
+
+        <!-- Subtle Unlit Glass Reflection (inner lens depth only, no outer white ring) -->
+        <RadialGradientBrush x:Key="LedUnlitSheen" Center="0.35,0.3" GradientOrigin="0.35,0.3" RadiusX="0.44" RadiusY="0.38">
+            <GradientStop Color="#38FFFFFF" Offset="0" />
+            <GradientStop Color="#14FFFFFF" Offset="0.42" />
+            <GradientStop Color="#00FFFFFF" Offset="1" />
         </RadialGradientBrush>
 
         <!-- Frequency / Chip Badge -->
@@ -253,7 +288,7 @@
             <!-- Main Content Grid -->
             <Grid Margin="12,10,12,10">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="116" />
+                    <ColumnDefinition Width="128" />
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
@@ -268,95 +303,155 @@
                         <!-- Top inner highlight -->
                         <Rectangle Height="1.2" VerticalAlignment="Top" Margin="10,0,10,0"
                                    Fill="{StaticResource TopSpecularLine}" IsHitTestVisible="False" />
-                        <Grid Margin="4,8,4,8">
+                        <Grid Margin="4,6,4,6">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
                         <StackPanel Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                    Margin="0,0,0,2"
-                                    RenderOptions.EdgeMode="Unspecified">
-                            <!-- Green LED Pod -->
-                            <Grid Width="58" Height="58" Margin="0,0,0,6">
-                                <!-- Outer ambient bloom driven by dynamic LedGreen -->
-                                <Ellipse Width="58" Height="58" Opacity="0.58">
+                                    RenderOptions.EdgeMode="Unspecified" ClipToBounds="False">
+                            <!-- Green LED Pod (~15% enlarged + tinted glass when off + brighter optical glow when lit) -->
+                            <Grid Width="67" Height="67" Margin="0,0,0,6" ClipToBounds="False">
+                                <!-- Outer wide soft aura driven by dynamic LedGreen -->
+                                <Ellipse Width="90" Height="90" Margin="-11.5" IsHitTestVisible="False"
+                                         Opacity="{Binding LedGreen, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=0.82}">
                                     <Ellipse.Fill>
                                         <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
-                                            <GradientStop Color="{Binding LedGreen}" Offset="0.28" />
+                                            <GradientStop Color="{Binding LedGreen}" Offset="0.24" />
                                             <GradientStop Color="Transparent" Offset="1" />
                                         </RadialGradientBrush>
                                     </Ellipse.Fill>
                                 </Ellipse>
-                                <!-- Dark recessed glass bezel -->
-                                <Ellipse Width="48" Height="48" Fill="{StaticResource LedBezelFill}"
-                                         Stroke="#3AFFFFFF" StrokeThickness="1" />
-                                <!-- Inactive subtle emerald tint base -->
-                                <Ellipse Width="40" Height="40" Fill="#FF082218" />
-                                <!-- Active animated LED core -->
-                                <Ellipse Width="40" Height="40">
+                                <!-- Mid focused bloom ring -->
+                                <Ellipse Width="69" Height="69" Margin="-1" IsHitTestVisible="False"
+                                         Opacity="{Binding LedGreen, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=0.92}">
+                                    <Ellipse.Fill>
+                                        <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                                            <GradientStop Color="{Binding LedGreen}" Offset="0.52" />
+                                            <GradientStop Color="Transparent" Offset="1" />
+                                        </RadialGradientBrush>
+                                    </Ellipse.Fill>
+                                </Ellipse>
+                                <!-- Dark recessed glass bezel (no white glow ring when unlit) -->
+                                <Ellipse Width="55" Height="55" Fill="{StaticResource LedBezelFill}" />
+                                <!-- Outer luminous bezel edge (only when lit) -->
+                                <Ellipse Width="55" Height="55" Stroke="#60FFFFFF" StrokeThickness="1" IsHitTestVisible="False"
+                                         Opacity="{Binding LedGreen, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}" />
+                                <!-- Unlit tinted emerald glass lens -->
+                                <Ellipse Width="46" Height="46" Fill="{StaticResource LedGreenOffGlass}" />
+                                <!-- Active animated LED core (fades out when off so tinted glass stays visible) -->
+                                <Ellipse Width="46" Height="46"
+                                         Opacity="{Binding LedGreen, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}">
                                     <Ellipse.Fill>
                                         <SolidColorBrush Color="{Binding LedGreen}" />
                                     </Ellipse.Fill>
                                 </Ellipse>
-                                <!-- Inner glass dome sheen -->
-                                <Ellipse Width="34" Height="34" Fill="{StaticResource LedGlassHighlight}"
+                                <!-- Bright inner core boost (only when lit) -->
+                                <Ellipse Width="46" Height="46" Fill="{StaticResource LedCoreBoost}"
+                                         IsHitTestVisible="False"
+                                         Opacity="{Binding LedGreen, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}" />
+                                <!-- Subtle unlit inner glass curvature sheen -->
+                                <Ellipse Width="39" Height="39" Fill="{StaticResource LedUnlitSheen}"
                                          IsHitTestVisible="False" />
-                                <Ellipse Width="40" Height="40" Stroke="#45FFFFFF" StrokeThickness="0.8"
-                                         IsHitTestVisible="False" />
+                                <!-- Bright lit glass dome sheen & inner rim (only when lit) -->
+                                <Ellipse Width="41" Height="41" Fill="{StaticResource LedGlassHighlight}"
+                                         IsHitTestVisible="False"
+                                         Opacity="{Binding LedGreen, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}" />
+                                <Ellipse Width="46" Height="46" Stroke="#68FFFFFF" StrokeThickness="0.9"
+                                         IsHitTestVisible="False"
+                                         Opacity="{Binding LedGreen, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}" />
                             </Grid>
 
-                            <!-- Yellow LED Pod -->
-                            <Grid Width="58" Height="58" Margin="0,0,0,6">
-                                <Ellipse Width="58" Height="58" Opacity="0.58">
+                            <!-- Yellow LED Pod (~15% enlarged + tinted glass when off + brighter optical glow when lit) -->
+                            <Grid Width="67" Height="67" Margin="0,0,0,6" ClipToBounds="False">
+                                <Ellipse Width="90" Height="90" Margin="-11.5" IsHitTestVisible="False"
+                                         Opacity="{Binding LedYellow, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=0.82}">
                                     <Ellipse.Fill>
                                         <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
-                                            <GradientStop Color="{Binding LedYellow}" Offset="0.28" />
+                                            <GradientStop Color="{Binding LedYellow}" Offset="0.24" />
                                             <GradientStop Color="Transparent" Offset="1" />
                                         </RadialGradientBrush>
                                     </Ellipse.Fill>
                                 </Ellipse>
-                                <Ellipse Width="48" Height="48" Fill="{StaticResource LedBezelFill}"
-                                         Stroke="#3AFFFFFF" StrokeThickness="1" />
-                                <Ellipse Width="40" Height="40" Fill="#FF241A06" />
-                                <Ellipse Width="40" Height="40">
+                                <Ellipse Width="69" Height="69" Margin="-1" IsHitTestVisible="False"
+                                         Opacity="{Binding LedYellow, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=0.92}">
+                                    <Ellipse.Fill>
+                                        <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                                            <GradientStop Color="{Binding LedYellow}" Offset="0.52" />
+                                            <GradientStop Color="Transparent" Offset="1" />
+                                        </RadialGradientBrush>
+                                    </Ellipse.Fill>
+                                </Ellipse>
+                                <Ellipse Width="55" Height="55" Fill="{StaticResource LedBezelFill}" />
+                                <Ellipse Width="55" Height="55" Stroke="#60FFFFFF" StrokeThickness="1" IsHitTestVisible="False"
+                                         Opacity="{Binding LedYellow, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}" />
+                                <Ellipse Width="46" Height="46" Fill="{StaticResource LedYellowOffGlass}" />
+                                <Ellipse Width="46" Height="46"
+                                         Opacity="{Binding LedYellow, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}">
                                     <Ellipse.Fill>
                                         <SolidColorBrush Color="{Binding LedYellow}" />
                                     </Ellipse.Fill>
                                 </Ellipse>
-                                <Ellipse Width="34" Height="34" Fill="{StaticResource LedGlassHighlight}"
+                                <Ellipse Width="46" Height="46" Fill="{StaticResource LedCoreBoost}"
+                                         IsHitTestVisible="False"
+                                         Opacity="{Binding LedYellow, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}" />
+                                <Ellipse Width="39" Height="39" Fill="{StaticResource LedUnlitSheen}"
                                          IsHitTestVisible="False" />
-                                <Ellipse Width="40" Height="40" Stroke="#45FFFFFF" StrokeThickness="0.8"
-                                         IsHitTestVisible="False" />
+                                <Ellipse Width="41" Height="41" Fill="{StaticResource LedGlassHighlight}"
+                                         IsHitTestVisible="False"
+                                         Opacity="{Binding LedYellow, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}" />
+                                <Ellipse Width="46" Height="46" Stroke="#68FFFFFF" StrokeThickness="0.9"
+                                         IsHitTestVisible="False"
+                                         Opacity="{Binding LedYellow, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}" />
                             </Grid>
 
-                            <!-- Red LED Pod -->
-                            <Grid Width="58" Height="58">
-                                <Ellipse Width="58" Height="58" Opacity="0.58">
+                            <!-- Red LED Pod (~15% enlarged + tinted glass when off + brighter optical glow when lit) -->
+                            <Grid Width="67" Height="67" ClipToBounds="False">
+                                <Ellipse Width="90" Height="90" Margin="-11.5" IsHitTestVisible="False"
+                                         Opacity="{Binding LedRed, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=0.82}">
                                     <Ellipse.Fill>
                                         <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
-                                            <GradientStop Color="{Binding LedRed}" Offset="0.28" />
+                                            <GradientStop Color="{Binding LedRed}" Offset="0.24" />
                                             <GradientStop Color="Transparent" Offset="1" />
                                         </RadialGradientBrush>
                                     </Ellipse.Fill>
                                 </Ellipse>
-                                <Ellipse Width="48" Height="48" Fill="{StaticResource LedBezelFill}"
-                                         Stroke="#3AFFFFFF" StrokeThickness="1" />
-                                <Ellipse Width="40" Height="40" Fill="#FF280912" />
-                                <Ellipse Width="40" Height="40">
+                                <Ellipse Width="69" Height="69" Margin="-1" IsHitTestVisible="False"
+                                         Opacity="{Binding LedRed, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=0.92}">
+                                    <Ellipse.Fill>
+                                        <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                                            <GradientStop Color="{Binding LedRed}" Offset="0.52" />
+                                            <GradientStop Color="Transparent" Offset="1" />
+                                        </RadialGradientBrush>
+                                    </Ellipse.Fill>
+                                </Ellipse>
+                                <Ellipse Width="55" Height="55" Fill="{StaticResource LedBezelFill}" />
+                                <Ellipse Width="55" Height="55" Stroke="#60FFFFFF" StrokeThickness="1" IsHitTestVisible="False"
+                                         Opacity="{Binding LedRed, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}" />
+                                <Ellipse Width="46" Height="46" Fill="{StaticResource LedRedOffGlass}" />
+                                <Ellipse Width="46" Height="46"
+                                         Opacity="{Binding LedRed, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}">
                                     <Ellipse.Fill>
                                         <SolidColorBrush Color="{Binding LedRed}" />
                                     </Ellipse.Fill>
                                 </Ellipse>
-                                <Ellipse Width="34" Height="34" Fill="{StaticResource LedGlassHighlight}"
+                                <Ellipse Width="46" Height="46" Fill="{StaticResource LedCoreBoost}"
+                                         IsHitTestVisible="False"
+                                         Opacity="{Binding LedRed, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}" />
+                                <Ellipse Width="39" Height="39" Fill="{StaticResource LedUnlitSheen}"
                                          IsHitTestVisible="False" />
-                                <Ellipse Width="40" Height="40" Stroke="#45FFFFFF" StrokeThickness="0.8"
-                                         IsHitTestVisible="False" />
+                                <Ellipse Width="41" Height="41" Fill="{StaticResource LedGlassHighlight}"
+                                         IsHitTestVisible="False"
+                                         Opacity="{Binding LedRed, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}" />
+                                <Ellipse Width="46" Height="46" Stroke="#68FFFFFF" StrokeThickness="0.9"
+                                         IsHitTestVisible="False"
+                                         Opacity="{Binding LedRed, Converter={StaticResource ColorToGlowOpacityConverter}, ConverterParameter=1.0}" />
                             </Grid>
                         </StackPanel>
 
-                        <!-- Active AI Agent Logo Badge -->
-                        <Border Grid.Row="1" Margin="0,6,0,0" Padding="6,5"
+                        <!-- Active AI Agent Logo Badge (~10% enlarged) -->
+                        <Border Grid.Row="1" Margin="0,4,0,0" Padding="6,5"
                                 Background="#58060B18" BorderBrush="#2EFFFFFF" BorderThickness="1"
                                 CornerRadius="8" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -373,17 +468,17 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Image Source="pack://application:,,,/Resources/Claude.png"
-                                           Width="15" Height="15" Margin="0,0,5,0" Stretch="Uniform"
+                                           Width="17" Height="17" Margin="0,0,5,0" Stretch="Uniform"
                                            VerticalAlignment="Center"
                                            RenderOptions.BitmapScalingMode="HighQuality" />
                                     <TextBlock Text="Claude Code"
                                                Foreground="#E8EEF8"
-                                               FontFamily="{StaticResource DisplayFont}" FontSize="10.5" FontWeight="SemiBold"
+                                               FontFamily="{StaticResource DisplayFont}" FontSize="11.5" FontWeight="SemiBold"
                                                VerticalAlignment="Center" />
                                 </StackPanel>
                                 <!-- Antigravity: official horizontal logo image (icon + wordmark) -->
                                 <Image Source="pack://application:,,,/Resources/Antigravity.png"
-                                       Width="92" Stretch="Uniform"
+                                       Width="101" Stretch="Uniform"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                        RenderOptions.BitmapScalingMode="HighQuality">
                                     <Image.Style>
@@ -408,11 +503,11 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1*" />
                         <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="1.08*" />
                         <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="1.12*" />
+                        <ColumnDefinition Width="1.08*" />
                         <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="1.2*" />
+                        <ColumnDefinition Width="1.16*" />
                     </Grid.ColumnDefinitions>
 
                     <!-- CPU Glass Card -->
@@ -447,11 +542,25 @@
                                                   Data="M22,9V7H20V5A2,2 0 0,0 18,3H15V1H13V3H11V1H9V3H6A2,2 0 0,0 4,5V7H2V9H4V11H2V13H4V15H2V17H4V19A2,2 0 0,0 6,21H18A2,2 0 0,0 20,19V17H22V15H20V13H22V11H20V9H22M18,19H6V5H18V19M10,13H8V11H10V13M14,13H16V11H14V13Z" />
                                         </Border>
                                         <TextBlock Text="CPU" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="Bold"
-                                                   Foreground="{StaticResource AccentCyan}" VerticalAlignment="Center" />
+                                                   Foreground="{StaticResource AccentCyan}" VerticalAlignment="Center">
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect Color="#00E5FF" ShadowDepth="0" BlurRadius="10" Opacity="0.58" RenderingBias="Performance" />
+                                            </TextBlock.Effect>
+                                        </TextBlock>
                                     </StackPanel>
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource FreqBadgeBorder}" BorderBrush="#4400E5FF">
-                                        <TextBlock Text="{Binding CpuFreqText}" FontFamily="{StaticResource MonoFont}"
-                                                   FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                                    <Border DockPanel.Dock="Right" BorderBrush="#4400E5FF" Padding="6,2" MaxWidth="166">
+                                        <Border.Style>
+                                            <Style TargetType="Border" BasedOn="{StaticResource FreqBadgeBorder}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding CpuNameText}" Value="">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding CpuNameText}" FontFamily="{StaticResource UiFont}"
+                                                   FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"
+                                                   TextTrimming="CharacterEllipsis" />
                                     </Border>
                                 </DockPanel>
 
@@ -463,7 +572,11 @@
                                                    Foreground="{StaticResource TextMuted}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding CpuUsageText}"
                                                    FontFamily="{StaticResource MonoFont}" FontSize="25" FontWeight="Bold"
-                                                   Foreground="{Binding CpuUsageColor}" HorizontalAlignment="Right" />
+                                                   Foreground="{Binding CpuUsageColor}" HorizontalAlignment="Right">
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect Color="{Binding CpuUsageColor.Color}" ShadowDepth="0" BlurRadius="8" Opacity="0.48" RenderingBias="Performance" />
+                                            </TextBlock.Effect>
+                                        </TextBlock>
                                     </DockPanel>
                                     <ProgressBar Style="{StaticResource UsageBar}" Value="{Binding CpuUsagePercent}"
                                                  Foreground="{Binding CpuUsageBarColor}" />
@@ -480,7 +593,11 @@
                                                    Foreground="{StaticResource TextMuted}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding CpuTempText}"
                                                    FontFamily="{StaticResource MonoFont}" FontSize="25" FontWeight="Bold"
-                                                   Foreground="{Binding CpuTempColor}" HorizontalAlignment="Right" />
+                                                   Foreground="{Binding CpuTempColor}" HorizontalAlignment="Right">
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect Color="{Binding CpuTempColor.Color}" ShadowDepth="0" BlurRadius="8" Opacity="0.48" RenderingBias="Performance" />
+                                            </TextBlock.Effect>
+                                        </TextBlock>
                                     </DockPanel>
                                     <ProgressBar Style="{StaticResource TempBar}" Value="{Binding CpuTempPercent}"
                                                  Foreground="{Binding CpuTempBarColor}" />
@@ -520,20 +637,25 @@
                                                   Data="M2,6H22V18H2V6M4,8V16H20V8H4M6,10H8V12H10V14H8V16H6V14H4V12H6V10M14,10A2,2 0 0,1 16,12A2,2 0 0,1 14,14A2,2 0 0,1 12,12A2,2 0 0,1 14,10M17,11A1,1 0 0,1 18,12A1,1 0 0,1 17,13A1,1 0 0,1 16,12A1,1 0 0,1 17,11Z" />
                                         </Border>
                                         <TextBlock Text="GPU" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="Bold"
-                                                   Foreground="{StaticResource AccentViolet}" VerticalAlignment="Center" />
+                                                   Foreground="{StaticResource AccentViolet}" VerticalAlignment="Center">
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect Color="#C084FC" ShadowDepth="0" BlurRadius="10" Opacity="0.58" RenderingBias="Performance" />
+                                            </TextBlock.Effect>
+                                        </TextBlock>
                                     </StackPanel>
-                                    <Border DockPanel.Dock="Right" BorderBrush="#44C084FC">
+                                    <Border DockPanel.Dock="Right" BorderBrush="#44C084FC" Padding="6,2" MaxWidth="190">
                                         <Border.Style>
                                             <Style TargetType="Border" BasedOn="{StaticResource FreqBadgeBorder}">
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding GpuFreqText}" Value="">
+                                                    <DataTrigger Binding="{Binding GpuNameText}" Value="">
                                                         <Setter Property="Visibility" Value="Collapsed" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
-                                        <TextBlock Text="{Binding GpuFreqText}" FontFamily="{StaticResource MonoFont}"
-                                                   FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                                        <TextBlock Text="{Binding GpuNameText}" FontFamily="{StaticResource UiFont}"
+                                                   FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"
+                                                   TextTrimming="CharacterEllipsis" />
                                     </Border>
                                 </DockPanel>
 
@@ -546,7 +668,11 @@
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding GpuUsageText}"
                                                    FontFamily="{StaticResource MonoFont}" FontSize="25" FontWeight="Bold"
                                                    Foreground="{Binding GpuUsageColor}" HorizontalAlignment="Right"
-                                                   TextTrimming="CharacterEllipsis" />
+                                                   TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect Color="{Binding GpuUsageColor.Color}" ShadowDepth="0" BlurRadius="8" Opacity="0.48" RenderingBias="Performance" />
+                                            </TextBlock.Effect>
+                                        </TextBlock>
                                     </DockPanel>
                                     <ProgressBar Style="{StaticResource UsageBar}" Value="{Binding GpuUsagePercent}"
                                                  Foreground="{Binding GpuUsageBarColor}" />
@@ -562,7 +688,11 @@
                                                    Foreground="{StaticResource TextMuted}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding GpuTempText}"
                                                    FontFamily="{StaticResource MonoFont}" FontSize="25" FontWeight="Bold"
-                                                   Foreground="{Binding GpuTempColor}" HorizontalAlignment="Right" />
+                                                   Foreground="{Binding GpuTempColor}" HorizontalAlignment="Right">
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect Color="{Binding GpuTempColor.Color}" ShadowDepth="0" BlurRadius="8" Opacity="0.48" RenderingBias="Performance" />
+                                            </TextBlock.Effect>
+                                        </TextBlock>
                                     </DockPanel>
                                     <ProgressBar Style="{StaticResource TempBar}" Value="{Binding GpuTempPercent}"
                                                  Foreground="{Binding GpuTempBarColor}" />
@@ -602,11 +732,19 @@
                                                   Data="M4,1H20A1,1 0 0,1 21,2V6A1,1 0 0,1 20,7H4A1,1 0 0,1 3,6V2A1,1 0 0,1 4,1M4,9H20A1,1 0 0,1 21,10V14A1,1 0 0,1 20,15H4A1,1 0 0,1 3,14V10A1,1 0 0,1 4,9M4,17H20A1,1 0 0,1 21,18V22A1,1 0 0,1 20,23H4A1,1 0 0,1 3,22V18A1,1 0 0,1 4,17M7,4V5H17V4H7M7,12V13H17V12H7M7,20V21H17V20H7Z" />
                                         </Border>
                                         <TextBlock Text="RAM / PWR" FontFamily="{StaticResource DisplayFont}" FontSize="23" FontWeight="Bold"
-                                                   Foreground="{StaticResource AccentSky}" VerticalAlignment="Center" />
+                                                   Foreground="{StaticResource AccentSky}" VerticalAlignment="Center">
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect Color="#38BDF8" ShadowDepth="0" BlurRadius="10" Opacity="0.58" RenderingBias="Performance" />
+                                            </TextBlock.Effect>
+                                        </TextBlock>
                                     </StackPanel>
                                     <Border DockPanel.Dock="Right" Style="{StaticResource FreqBadgeBorder}" BorderBrush="#44FBBF24">
                                         <TextBlock Text="SYS" FontFamily="{StaticResource MonoFont}"
-                                                   FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentAmber}" />
+                                                   FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentAmber}">
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect Color="#FBBF24" ShadowDepth="0" BlurRadius="7" Opacity="0.45" RenderingBias="Performance" />
+                                            </TextBlock.Effect>
+                                        </TextBlock>
                                     </Border>
                                 </DockPanel>
 
@@ -619,7 +757,11 @@
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding MemoryText}"
                                                    FontFamily="{StaticResource MonoFont}" FontSize="21" FontWeight="Bold"
                                                    Foreground="{Binding MemoryColor}" HorizontalAlignment="Right"
-                                                   TextTrimming="CharacterEllipsis" />
+                                                   TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect Color="{Binding MemoryColor.Color}" ShadowDepth="0" BlurRadius="8" Opacity="0.48" RenderingBias="Performance" />
+                                            </TextBlock.Effect>
+                                        </TextBlock>
                                     </DockPanel>
                                     <ProgressBar Style="{StaticResource UsageBar}" Value="{Binding MemoryPercent}"
                                                  Foreground="{Binding MemoryBarColor}" />
@@ -635,7 +777,11 @@
                                                    Foreground="{StaticResource TextMuted}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding BatteryText}"
                                                    FontFamily="{StaticResource MonoFont}" FontSize="25" FontWeight="Bold"
-                                                   Foreground="{Binding BatteryColor}" HorizontalAlignment="Right" />
+                                                   Foreground="{Binding BatteryColor}" HorizontalAlignment="Right">
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect Color="{Binding BatteryColor.Color}" ShadowDepth="0" BlurRadius="8" Opacity="0.48" RenderingBias="Performance" />
+                                            </TextBlock.Effect>
+                                        </TextBlock>
                                     </DockPanel>
                                     <ProgressBar Style="{StaticResource TempBar}" Value="{Binding BatteryPercent}"
                                                  Foreground="{Binding BatteryBarColor}" />
@@ -692,7 +838,11 @@
                                                        Foreground="{StaticResource TextMuted}" Margin="0,0,0,2" />
                                             <TextBlock Text="{Binding DiskReadText}" FontFamily="{StaticResource MonoFont}"
                                                        FontSize="20" FontWeight="Bold" Foreground="{StaticResource Healthy}"
-                                                       TextTrimming="CharacterEllipsis" />
+                                                       TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Effect>
+                                                    <DropShadowEffect Color="#22F5A8" ShadowDepth="0" BlurRadius="8" Opacity="0.46" RenderingBias="Performance" />
+                                                </TextBlock.Effect>
+                                            </TextBlock>
                                         </StackPanel>
                                         <Rectangle Grid.Column="1" Fill="#24FFFFFF" Margin="0,4" />
                                         <StackPanel Grid.Column="2" Margin="12,0,0,0">
@@ -700,7 +850,11 @@
                                                        Foreground="{StaticResource TextMuted}" Margin="0,0,0,2" />
                                             <TextBlock Text="{Binding DiskWriteText}" FontFamily="{StaticResource MonoFont}"
                                                        FontSize="20" FontWeight="Bold" Foreground="{StaticResource Warning}"
-                                                       TextTrimming="CharacterEllipsis" />
+                                                       TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Effect>
+                                                    <DropShadowEffect Color="#FFC845" ShadowDepth="0" BlurRadius="8" Opacity="0.46" RenderingBias="Performance" />
+                                                </TextBlock.Effect>
+                                            </TextBlock>
                                         </StackPanel>
                                     </Grid>
                                 </Grid>
@@ -747,7 +901,11 @@
                                                        Foreground="{StaticResource TextMuted}" Margin="0,0,0,2" />
                                             <TextBlock Text="{Binding NetUpText}" FontFamily="{StaticResource MonoFont}"
                                                        FontSize="20" FontWeight="Bold" Foreground="{StaticResource Healthy}"
-                                                       TextTrimming="CharacterEllipsis" />
+                                                       TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Effect>
+                                                    <DropShadowEffect Color="#22F5A8" ShadowDepth="0" BlurRadius="8" Opacity="0.46" RenderingBias="Performance" />
+                                                </TextBlock.Effect>
+                                            </TextBlock>
                                         </StackPanel>
                                         <Rectangle Grid.Column="1" Fill="#24FFFFFF" Margin="0,4" />
                                         <StackPanel Grid.Column="2" Margin="12,0,0,0">
@@ -755,7 +913,11 @@
                                                        Foreground="{StaticResource TextMuted}" Margin="0,0,0,2" />
                                             <TextBlock Text="{Binding NetDownText}" FontFamily="{StaticResource MonoFont}"
                                                        FontSize="20" FontWeight="Bold" Foreground="{StaticResource AccentSky}"
-                                                       TextTrimming="CharacterEllipsis" />
+                                                       TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Effect>
+                                                    <DropShadowEffect Color="#38BDF8" ShadowDepth="0" BlurRadius="8" Opacity="0.46" RenderingBias="Performance" />
+                                                </TextBlock.Effect>
+                                            </TextBlock>
                                         </StackPanel>
                                     </Grid>
                                 </Grid>

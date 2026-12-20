@@ -7,6 +7,11 @@ namespace MagicCenterHub.Models;
 public class HardwareData
 {
     /// <summary>
+    /// CPU 型号名称（用于 HUD 徽章显示）
+    /// </summary>
+    public string CpuName { get; set; } = string.Empty;
+
+    /// <summary>
     /// CPU 使用率
     /// </summary>
     /// <remark>百分比 0-100</remark>
@@ -41,6 +46,11 @@ public class HardwareData
     /// </summary>
     /// <remark>摄氏度</remark>
     public double GpuTemp { get; set; }
+
+    /// <summary>
+    /// GPU 型号名称（用于 HUD 徽章显示）
+    /// </summary>
+    public string GpuName { get; set; } = string.Empty;
 
     /// <summary>
     /// GPU 当前频率

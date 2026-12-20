@@ -46,6 +46,7 @@ internal sealed class LibreHardwareProvider : IDisposable
         if (gpuIndex == 1)
         {
             gpu = devices.FirstOrDefault(device => device.HardwareType == HardwareType.GpuNvidia);
+            data.GpuName = FormatGpuName(gpu?.Name);
             checkNvidiaPowerState = true;
             bool? powerActive = IsNvidiaDisplayActive();
             if (gpu == null || powerActive == false)
@@ -60,6 +61,7 @@ internal sealed class LibreHardwareProvider : IDisposable
                 ?? devices.FirstOrDefault(device => device.HardwareType == HardwareType.GpuIntel)
                 ?? devices.FirstOrDefault(device => device.HardwareType == HardwareType.GpuAmd)
                 ?? devices.FirstOrDefault(device => device.HardwareType == HardwareType.GpuNvidia);
+            data.GpuName = FormatGpuName(gpu?.Name);
         }
 
         foreach (IHardware device in devices)
@@ -72,6 +74,8 @@ internal sealed class LibreHardwareProvider : IDisposable
             try
             {
                 device.Update();
+                if (device.HardwareType == HardwareType.Cpu)
+                    data.CpuName = FormatCpuName(device.Name);
                 ReadSensors(device.HardwareType, device.Sensors, data);
             }
             catch (Exception error)
@@ -268,6 +272,41 @@ internal sealed class LibreHardwareProvider : IDisposable
                 }
                 break;
         }
+    }
+
+    private static string FormatCpuName(string? rawName)
+    {
+        if (string.IsNullOrWhiteSpace(rawName))
+            return string.Empty;
+
+        string name = rawName
+            .Replace("(R)", string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("(TM)", string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Trim();
+
+        while (name.Contains("  ", StringComparison.Ordinal))
+            name = name.Replace("  ", " ", StringComparison.Ordinal);
+
+        return name;
+    }
+
+    private static string FormatGpuName(string? rawName)
+    {
+        if (string.IsNullOrWhiteSpace(rawName))
+            return string.Empty;
+
+        string name = rawName
+            .Replace("(R)", string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("(TM)", string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Trim();
+
+        if (name.EndsWith(" GPU", StringComparison.OrdinalIgnoreCase))
+            name = name[..^4].TrimEnd();
+
+        while (name.Contains("  ", StringComparison.Ordinal))
+            name = name.Replace("  ", " ", StringComparison.Ordinal);
+
+        return name;
     }
 
     public void Dispose() => _computer.Close();
