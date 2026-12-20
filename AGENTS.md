@@ -6,7 +6,7 @@ Windows 桌面系统监控悬浮窗，实时显示硬件指标 + Claude Code hoo
 
 ## 技术栈
 
-- 语言：C# (.NET 8, net8.0-windows)
+- 语言：C# (.NET 10, net10.0-windows)
 - UI 框架：WPF
 - 硬件数据源：LibreHardwareMonitorLib（随应用提供）
 - 传感器驱动：PawnIO（CPU 与 Intel 核显温度）

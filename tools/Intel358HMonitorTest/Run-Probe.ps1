@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$probePath = Join-Path $PSScriptRoot 'bin/Release/net8.0-windows/win-x64/Intel358HMonitorTest.dll'
+$probePath = Join-Path $PSScriptRoot 'bin/Release/net10.0-windows/win-x64/Intel358HMonitorTest.dll'
 $logDirectory = Join-Path $repoRoot 'logs'
 New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
 $exitCode = 1

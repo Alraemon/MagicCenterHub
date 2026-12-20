@@ -416,9 +416,9 @@
                                 <StackPanel>
                                     <TextBlock Text="开源组件" Style="{StaticResource AboutHeading}" />
                                     <TextBlock Margin="0,0,0,4">
-                                        <Hyperlink NavigateUri="https://learn.microsoft.com/dotnet/core/whats-new/dotnet-8/overview"
+                                        <Hyperlink NavigateUri="https://learn.microsoft.com/dotnet/core/whats-new/dotnet-10/overview"
                                                    RequestNavigate="OpenLink_RequestNavigate"
-                                                   Style="{StaticResource AboutLink}">.NET 8</Hyperlink>
+                                                   Style="{StaticResource AboutLink}">.NET 10</Hyperlink>
                                         <Run Text=" · " Foreground="{StaticResource SettingsMuted}" />
                                         <Hyperlink NavigateUri="https://learn.microsoft.com/dotnet/desktop/wpf/overview/"
                                                    RequestNavigate="OpenLink_RequestNavigate"

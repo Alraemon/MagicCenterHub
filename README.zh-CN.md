@@ -8,7 +8,7 @@ Windows 桌面系统监控悬浮窗，实时显示硬件指标 + Claude Code hoo
 
 [English](https://github.com/Chendaqian/MagicCenterHub/blob/master/README.md) · [User guide / Wiki]([wiki/wiki.md](https://github.com/Chendaqian/MagicCenterHub/wiki))
 
-[![.NET 8](https://img.shields.io/badge/.NET-8-blue)](https://dotnet.microsoft.com/)
+[![.NET 10](https://img.shields.io/badge/.NET-10-blue)](https://dotnet.microsoft.com/)
 [![WPF](https://img.shields.io/badge/UI-WPF-purple)](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/)
 [![Windows](https://img.shields.io/badge/Platform-Windows-0078d4)](https://www.microsoft.com/windows)
 [![GitHub Release](https://img.shields.io/github/v/release/ChenDaqian/MagicCenterHub?label=Release)](https://github.com/ChenDaqian/MagicCenterHub/releases/latest)
@@ -72,7 +72,7 @@ Windows 桌面系统监控悬浮窗，实时显示硬件指标 + Claude Code hoo
 
 ## 技术栈
 
-- **语言**：C# 7.3 (.NET 8, net8.0-windows)
+- **语言**：C# 7.3 (.NET 10, net10.0-windows)
 - **UI**：WPF
 - **硬件数据源**：[LibreHardwareMonitorLib，含 Panther Lake 核显温度补丁](tools/Intel358HMonitorTest/README.md)
 - **序列化**：Newtonsoft.Json
@@ -159,7 +159,7 @@ src/MagicCenterHub/
 以**管理员身份**运行 PowerShell：
 
 ```powershell
-$AppPath = "D:\Source\Repos\MagicCenterHub\src\MagicCenterHub\bin\Debug\net8.0-windows\MagicCenterHub.exe"
+$AppPath = "D:\Source\Repos\MagicCenterHub\src\MagicCenterHub\bin\Debug\net10.0-windows\MagicCenterHub.exe"
 $ScriptPath = "D:\Source\Repos\MagicCenterHub\Scripts\Monitor-HUD.ps1"
 
 $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-WindowStyle Hidden -ExecutionPolicy Bypass -File `"$ScriptPath`""
@@ -188,7 +188,7 @@ pwsh -File Scripts/Publish-Artifacts.ps1
 脚本读取 `src/MagicCenterHub/MagicCenterHub.csproj` 中的版本号，在 `release/` 下生成两份不含 `.pdb` 的 Windows x64 制品目录和对应 ZIP 压缩包。解压或进入对应目录后运行 `MagicCenterHub.exe`。
 
 - `MagicCenterHub-v<版本>-win-x64-self-contained` 内含 .NET 运行时。
-- `MagicCenterHub-v<版本>-win-x64-framework` 需要安装 .NET 8 桌面运行时。
+- `MagicCenterHub-v<版本>-win-x64-framework` 需要安装 .NET 10 桌面运行时。
 
 ZIP 文件名带版本号，包内顶层目录不带版本号（`MagicCenterHub-win-x64-self-contained` / `MagicCenterHub-win-x64-framework`），升级时覆盖解压到同一目录即可保持开机自启动路径有效。
 

@@ -13,7 +13,7 @@ MagicCenterHub 是一个 Windows 桌面监控悬浮窗，显示 CPU、GPU、内�
 | 发布包 | 适用情况 |
 | --- | --- |
 | `self-contained` | 内含 .NET 运行时，解压后可直接启动 |
-| `framework` | 体积较小，需预先安装 .NET 8 Desktop Runtime |
+| `framework` | 体积较小，需预先安装 .NET 10 Desktop Runtime |
 
 当前版本启动时请求管理员权限。安装 [PawnIO](https://pawnio.eu/) 后，程序可通过自带的 LibreHardwareMonitor 读取受支持的 CPU 和核显温度。1.1.0 起，硬件采集已移除 HWiNFO64 共享内存依赖。
 
@@ -118,7 +118,7 @@ $ErrorActionPreference = 'Stop'
 
 | 现象 | 排查 |
 | --- | --- |
-| 打不开框架依赖版 | 核对 .NET 8 Desktop Runtime 和 x64 架构，或使用自包含版 |
+| 打不开框架依赖版 | 核对 .NET 10 Desktop Runtime 和 x64 架构，或使用自包含版 |
 | CPU 或核显温度显示 `N/A` | 确认 PawnIO 已安装且应用具有管理员权限。358H 核显的采集细节见 [驱动与补丁说明](../tools/Intel358HMonitorTest/README.md) |
 | 悬浮窗跑到副屏外 | 右键托盘图标，在「窗口位置」中选择 `Default` 回到主屏，或选择已有预设 |
 | Hook 执行后灯效没有变化 | 确认程序在运行、脚本路径有效，并用 `-NoNotify` 单独验证灯效；需要时查看 Hook 的本地日志 |

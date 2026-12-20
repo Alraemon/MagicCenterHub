@@ -4,7 +4,7 @@
     生成 MagicCenterHub 的 Windows x64 发布目录和 ZIP 制品。
 .DESCRIPTION
     默认从项目读取版本，生成 self-contained 与 framework 两种多文件制品，移除 PDB。
-    自包含版内置 .NET，框架依赖版需要 .NET 8 桌面运行时。硬件温度读取仍需要 PawnIO。
+    自包含版内置 .NET，框架依赖版需要 .NET 10 桌面运行时。硬件温度读取仍需要 PawnIO。
     本地执行会关闭同一会话中的应用，完成后在交互终端询问是否启动自包含版。
     CI 环境跳过进程关闭与启动提示。重复打包会覆盖同版本输出。
 .PARAMETER Version

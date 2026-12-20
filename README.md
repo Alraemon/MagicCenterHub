@@ -8,7 +8,7 @@ A Windows desktop monitoring widget with real-time hardware metrics and Claude C
 
 [中文文档](https://github.com/Chendaqian/MagicCenterHub/blob/master/README.zh-CN.md) · [User guide / Wiki]([wiki/wiki.md](https://github.com/Chendaqian/MagicCenterHub/wiki))
 
-[![.NET 8](https://img.shields.io/badge/.NET-8-blue)](https://dotnet.microsoft.com/)
+[![.NET 10](https://img.shields.io/badge/.NET-10-blue)](https://dotnet.microsoft.com/)
 [![WPF](https://img.shields.io/badge/UI-WPF-purple)](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/)
 [![Windows](https://img.shields.io/badge/Platform-Windows-0078d4)](https://www.microsoft.com/windows)
 [![GitHub Release](https://img.shields.io/github/v/release/ChenDaqian/MagicCenterHub?label=Release)](https://github.com/ChenDaqian/MagicCenterHub/releases/latest)
@@ -75,7 +75,7 @@ Three-color LED (Red/Yellow/Green) reflects Claude Code tool call status in real
 
 ## Tech Stack
 
-- **Language**: C# 7.3 (.NET 8, net8.0-windows)
+- **Language**: C# 7.3 (.NET 10, net10.0-windows)
 - **UI**: WPF
 - **Hardware Data**: [LibreHardwareMonitorLib with the Panther Lake GT patch](tools/Intel358HMonitorTest/README.md)
 - **Serialization**: Newtonsoft.Json
@@ -162,7 +162,7 @@ Script: [`Scripts/Monitor-HUD.ps1`](Scripts/Monitor-HUD.ps1)
 Run in an **elevated PowerShell**:
 
 ```powershell
-$AppPath = "D:\Source\Repos\MagicCenterHub\src\MagicCenterHub\bin\Debug\net8.0-windows\MagicCenterHub.exe"
+$AppPath = "D:\Source\Repos\MagicCenterHub\src\MagicCenterHub\bin\Debug\net10.0-windows\MagicCenterHub.exe"
 $ScriptPath = "D:\Source\Repos\MagicCenterHub\Scripts\Monitor-HUD.ps1"
 
 $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-WindowStyle Hidden -ExecutionPolicy Bypass -File `"$ScriptPath`""
@@ -191,7 +191,7 @@ pwsh -File Scripts/Publish-Artifacts.ps1
 The script uses the version in `src/MagicCenterHub/MagicCenterHub.csproj` and creates two Windows x64 folders under `release/`, both without `.pdb` files. Run `MagicCenterHub.exe` from either folder.
 
 - `MagicCenterHub-v<version>-win-x64-self-contained` includes the .NET runtime.
-- `MagicCenterHub-v<version>-win-x64-framework` requires the .NET 8 Desktop Runtime.
+- `MagicCenterHub-v<version>-win-x64-framework` requires the .NET 10 Desktop Runtime.
 
 ZIP file names include the version, while the top-level folder inside each ZIP does not (`MagicCenterHub-win-x64-self-contained` / `MagicCenterHub-win-x64-framework`). Extract updates over the same folder to keep the autostart path valid.
 

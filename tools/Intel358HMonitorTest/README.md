@@ -1,6 +1,6 @@
 # 358H 硬件探针与 LibreHardwareMonitor 补丁
 
-MagicCenterHub 和探针共同引用 `packages/MagicCenterHub.LibreHardwareMonitorLib.0.9.7-pre767.gt1.nupkg`。项目直接还原本地包即可。目标为 Windows x64 和 .NET 8，管理员权限下通过已安装的 [PawnIO 签名驱动](https://pawnio.eu/) 读取温度。
+MagicCenterHub 和探针共同引用 `packages/MagicCenterHub.LibreHardwareMonitorLib.0.9.7-pre767.gt1.nupkg`。项目直接还原本地包即可。目标为 Windows x64 和 .NET 10，管理员权限下通过已安装的 [PawnIO 签名驱动](https://pawnio.eu/) 读取温度。
 
 ## 核显温度来源
 
