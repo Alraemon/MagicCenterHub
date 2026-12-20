@@ -38,18 +38,21 @@ internal sealed class LibreHardwareProvider : IDisposable
 
     public HardwareData Read(int gpuIndex = 0)
     {
-        HardwareData data = new();
+        HardwareData data = new()
+        {
+            IsAcPower = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online
+        };
         IList<IHardware> devices = _computer.Hardware;
         IHardware? gpu;
         bool checkNvidiaPowerState = false;
+        bool? nvidiaPowerActive = IsNvidiaDisplayActive();
 
         if (gpuIndex == 1)
         {
             gpu = devices.FirstOrDefault(device => device.HardwareType == HardwareType.GpuNvidia);
             data.GpuName = FormatGpuName(gpu?.Name);
             checkNvidiaPowerState = true;
-            bool? powerActive = IsNvidiaDisplayActive();
-            if (gpu == null || powerActive == false)
+            if (gpu == null || nvidiaPowerActive == false)
             {
                 data.GpuInactive = true;
                 gpu = null;
@@ -64,19 +67,73 @@ internal sealed class LibreHardwareProvider : IDisposable
             data.GpuName = FormatGpuName(gpu?.Name);
         }
 
+        double cpuPlatformWatt = 0;
+        double cpuPackageWatt = 0;
+        double iGpuWatt = 0;
+        double dGpuWatt = 0;
+        bool hasCpuPlatform = false;
+        bool hasCpuPackage = false;
+        bool hasIGpuPower = false;
+        bool hasDGpuPower = false;
+
         foreach (IHardware device in devices)
         {
             if (device.HardwareType == HardwareType.Memory && device.Identifier.ToString() != "/ram")
                 continue;
-            if (device.HardwareType is (HardwareType.GpuIntel or HardwareType.GpuNvidia or HardwareType.GpuAmd) && device != gpu)
-                continue;
+
+            bool isGpu = device.HardwareType is (HardwareType.GpuIntel or HardwareType.GpuNvidia or HardwareType.GpuAmd);
+            bool isSelectedGpu = !isGpu || device == gpu;
+
+            if (!isSelectedGpu)
+            {
+                // 未选中的独显仅在插电且处于 D0 活动状态时读取功率，避免唤醒休眠独显
+                bool shouldSamplePowerOnly = data.IsAcPower &&
+                                             device.HardwareType == HardwareType.GpuNvidia &&
+                                             nvidiaPowerActive == true;
+                if (!shouldSamplePowerOnly)
+                    continue;
+            }
 
             try
             {
                 device.Update();
+                if (isSelectedGpu)
+                {
+                    if (device.HardwareType == HardwareType.Cpu)
+                        data.CpuName = FormatCpuName(device.Name);
+                    ReadSensors(device.HardwareType, device.Sensors, data);
+                }
+
+                // 汇总整机功耗传感器（CPU 平台/封装 + 活动独显；仅在缺少 CPU 功耗时才补充核显功率）
                 if (device.HardwareType == HardwareType.Cpu)
-                    data.CpuName = FormatCpuName(device.Name);
-                ReadSensors(device.HardwareType, device.Sensors, data);
+                {
+                    if (ReadPowerSensor(device.Sensors, "CPU Platform") is double platform && platform >= 0)
+                    {
+                        cpuPlatformWatt = Math.Max(cpuPlatformWatt, platform);
+                        hasCpuPlatform = true;
+                    }
+                    if (ReadPowerSensor(device.Sensors, "CPU Package") is double package && package >= 0)
+                    {
+                        cpuPackageWatt = Math.Max(cpuPackageWatt, package);
+                        hasCpuPackage = true;
+                    }
+                }
+                else if (device.HardwareType is (HardwareType.GpuNvidia or HardwareType.GpuAmd))
+                {
+                    if (ReadGpuPower(device.Sensors) is double gpuPower && gpuPower >= 0)
+                    {
+                        dGpuWatt += gpuPower;
+                        hasDGpuPower = true;
+                    }
+                }
+                else if (device.HardwareType == HardwareType.GpuIntel)
+                {
+                    if (ReadGpuPower(device.Sensors) is double gpuPower && gpuPower >= 0)
+                    {
+                        iGpuWatt += gpuPower;
+                        hasIGpuPower = true;
+                    }
+                }
             }
             catch (Exception error)
             {
@@ -87,7 +144,35 @@ internal sealed class LibreHardwareProvider : IDisposable
         if (checkNvidiaPowerState && !data.GpuUsageValid && !data.GpuTempValid && !data.GpuFreqValid)
             data.GpuInactive = true;
 
+        // 优先使用 CPU Platform (PSYS)，否则回退到 CPU Package；若两者都无有效读数（例如未提权），退回核显+独显
+        bool usePlatform = hasCpuPlatform && cpuPlatformWatt > 0;
+        bool usePackage = hasCpuPackage && cpuPackageWatt > 0;
+        if (usePlatform || usePackage || hasDGpuPower || hasIGpuPower)
+        {
+            double baseCpuWatt = usePlatform ? cpuPlatformWatt : (usePackage ? cpuPackageWatt : 0);
+            data.SystemWatt = (usePlatform || usePackage)
+                ? baseCpuWatt + dGpuWatt
+                : iGpuWatt + dGpuWatt;
+            data.SystemPowerValid = true;
+        }
+
         return data;
+    }
+
+    private static double? ReadPowerSensor(ISensor[] sensors, string name)
+    {
+        float? value = sensors.FirstOrDefault(sensor => sensor.SensorType == SensorType.Power && sensor.Name == name)?.Value;
+        return value is float number && float.IsFinite(number) ? number : null;
+    }
+
+    private static double? ReadGpuPower(ISensor[] sensors)
+    {
+        return ReadPowerSensor(sensors, "GPU Package")
+            ?? ReadPowerSensor(sensors, "GPU Total")
+            ?? ReadPowerSensor(sensors, "GPU Power")
+            ?? (sensors.FirstOrDefault(sensor => sensor.SensorType == SensorType.Power)?.Value is float value && float.IsFinite(value)
+                ? value
+                : null);
     }
 
     /// <summary>

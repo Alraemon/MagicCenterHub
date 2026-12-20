@@ -77,6 +77,17 @@ public class HardwareData
     public double BatteryWatt { get; set; }
 
     /// <summary>
+    /// 整机功耗估算（插电时使用：CPU 平台/封装 + 活动独显功率）
+    /// </summary>
+    /// <remark>瓦特</remark>
+    public double SystemWatt { get; set; }
+
+    /// <summary>
+    /// 是否已接入电源适配器（AC）
+    /// </summary>
+    public bool IsAcPower { get; set; }
+
+    /// <summary>
     /// 磁盘读取速度
     /// </summary>
     /// <remark>字节/秒</remark>
@@ -144,6 +155,11 @@ public class HardwareData
     /// 电池数据是否有效
     /// </summary>
     public bool BatteryValid { get; set; }
+
+    /// <summary>
+    /// 整机功耗数据是否有效
+    /// </summary>
+    public bool SystemPowerValid { get; set; }
 
     /// <summary>
     /// 磁盘数据是否有效

@@ -17,6 +17,9 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private static readonly Brush WarningBrush = CreateFrozenBrush(Color.FromRgb(0xFF, 0xC8, 0x45));
     private static readonly Brush CriticalBrush = CreateFrozenBrush(Color.FromRgb(0xFF, 0x4D, 0x79));
     private static readonly Brush InactiveBrush = CreateFrozenBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+    private static readonly Brush AcBadgeBorderBrush = CreateFrozenBrush(Color.FromArgb(0x44, 0x22, 0xF5, 0xA8));
+    private static readonly Brush BatteryBadgeBrush = CreateFrozenBrush(Color.FromRgb(0xFB, 0xBF, 0x24));
+    private static readonly Brush BatteryBadgeBorderBrush = CreateFrozenBrush(Color.FromArgb(0x44, 0xFB, 0xBF, 0x24));
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, PropertyChangedEventArgs> PropertyChangedArgs = new();
 
     private readonly Settings _settings;
@@ -70,6 +73,11 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _memoryText = "N/A";
 
     private string _batteryText = "N/A";
+    private string _powerHeaderText = "RAM / PWR";
+    private string _powerLabelText = "功耗 · PWR";
+    private string _powerSourceBadgeText = "电池供电";
+    private Brush _powerSourceBadgeColor = BatteryBadgeBrush;
+    private Brush _powerSourceBadgeBorderColor = BatteryBadgeBorderBrush;
     private double _memoryPercent;
     private double _batteryPercent;
     private Brush _memoryColor = HealthyBrush;
@@ -316,9 +324,9 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         if (data.MemoryValid && data.MemoryTotalGB > 0) // 内存
         {
             double memPercent = data.MemoryUsedGB / data.MemoryTotalGB * 100;
-            MemoryText = $"{data.MemoryUsedGB:F1} GB ({memPercent:F1}%)";
+            MemoryText = $"{data.MemoryUsedGB:F1} GB";
             MemoryPercent = memPercent;
-            MemoryColor = GetBrushForValue(MemoryPercent, _settings.ColorThresholds.UsageGreen, _settings.ColorThresholds.UsageYellow);
+            MemoryColor = GetBrushForValue(MemoryPercent, 75, 95);
             MemoryBarColor = MemoryColor;
         }
         else if (data.MemoryValid)
@@ -326,7 +334,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             // 只有百分比，没有总量
             MemoryText = $"{data.MemoryUsedGB:F1}%";
             MemoryPercent = data.MemoryUsedGB;
-            MemoryColor = GetBrushForValue(MemoryPercent, _settings.ColorThresholds.UsageGreen, _settings.ColorThresholds.UsageYellow);
+            MemoryColor = GetBrushForValue(MemoryPercent, 75, 95);
             MemoryBarColor = MemoryColor;
         }
         else
@@ -337,17 +345,48 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             MemoryBarColor = Brushes.Transparent;
         }
 
-        if (data.BatteryValid) // 电池功耗
+        if (data.IsAcPower)
         {
-            BatteryText = $"{data.BatteryWatt:F2} W";
-            BatteryPercent = Math.Min(data.BatteryWatt / 100 * 100, 100);
+            PowerHeaderText = "RAM / PWR";
+            PowerLabelText = "功耗 · PWR";
+            PowerSourceBadgeText = "电源适配器已接入";
+            PowerSourceBadgeColor = HealthyBrush;
+            PowerSourceBadgeBorderColor = AcBadgeBorderBrush;
+
+            if (data.SystemPowerValid)
+            {
+                BatteryText = $"{data.SystemWatt:F2} W";
+                BatteryPercent = Math.Min(data.SystemWatt / 245 * 100, 100);
+                BatteryColor = GetBrushForValue(data.SystemWatt, 120, 170);
+            }
+            else
+            {
+                BatteryText = "N/A";
+                BatteryPercent = 0;
+                BatteryColor = InactiveBrush;
+            }
         }
         else
         {
-            BatteryText = "N/A";
-            BatteryPercent = 0;
+            PowerHeaderText = "RAM / BATT";
+            PowerLabelText = "功耗 · BATT";
+            PowerSourceBadgeText = "电池供电";
+            PowerSourceBadgeColor = BatteryBadgeBrush;
+            PowerSourceBadgeBorderColor = BatteryBadgeBorderBrush;
+
+            if (data.BatteryValid)
+            {
+                BatteryText = $"{data.BatteryWatt:F2} W";
+                BatteryPercent = Math.Min(data.BatteryWatt / 245 * 100, 100);
+                BatteryColor = GetBrushForValue(data.BatteryWatt, 30, 60);
+            }
+            else
+            {
+                BatteryText = "N/A";
+                BatteryPercent = 0;
+                BatteryColor = InactiveBrush;
+            }
         }
-        BatteryColor = GetBrushForValue(data.BatteryWatt, 30, 60);
         BatteryBarColor = BatteryColor;
 
         // 磁盘
@@ -830,12 +869,57 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>
-    /// 电池功耗文本
+    /// 功耗文本（插电时为整机功耗，离电时为电池功率）
     /// </summary>
     public string BatteryText
     {
         get => _batteryText;
         set => SetProperty(ref _batteryText, value, nameof(BatteryText));
+    }
+
+    /// <summary>
+    /// 内存/功耗卡片标题（插电时 RAM / PWR，离电时 RAM / BATT）
+    /// </summary>
+    public string PowerHeaderText
+    {
+        get => _powerHeaderText;
+        set => SetProperty(ref _powerHeaderText, value, nameof(PowerHeaderText));
+    }
+
+    /// <summary>
+    /// 功耗标签文本（插电时 功耗 · PWR，离电时 功耗 · BATT）
+    /// </summary>
+    public string PowerLabelText
+    {
+        get => _powerLabelText;
+        set => SetProperty(ref _powerLabelText, value, nameof(PowerLabelText));
+    }
+
+    /// <summary>
+    /// 右上角电源状态徽章文本
+    /// </summary>
+    public string PowerSourceBadgeText
+    {
+        get => _powerSourceBadgeText;
+        set => SetProperty(ref _powerSourceBadgeText, value, nameof(PowerSourceBadgeText));
+    }
+
+    /// <summary>
+    /// 右上角电源状态徽章文字颜色
+    /// </summary>
+    public Brush PowerSourceBadgeColor
+    {
+        get => _powerSourceBadgeColor;
+        set => SetProperty(ref _powerSourceBadgeColor, value, nameof(PowerSourceBadgeColor));
+    }
+
+    /// <summary>
+    /// 右上角电源状态徽章边框颜色
+    /// </summary>
+    public Brush PowerSourceBadgeBorderColor
+    {
+        get => _powerSourceBadgeBorderColor;
+        set => SetProperty(ref _powerSourceBadgeBorderColor, value, nameof(PowerSourceBadgeBorderColor));
     }
 
     /// <summary>
