@@ -20,11 +20,14 @@ public partial class MainWindow : Window
     private const int SwShowNoActivate = 4;
     private const uint SwpNoZOrder = 0x0004;
     private const uint SwpNoActivate = 0x0010;
+    private const int WmDisplayChange = 0x007E;
+    private const int WmDpiChanged = 0x02E0;
     private readonly MainViewModel _viewModel;
     private readonly HardwareMonitorService _hwMonitor;
     private readonly NamedPipeListenerService _pipeListener;
     private readonly Settings _settings;
     private readonly HudTaskbarService _hudTaskbar;
+    private HwndSource? _hwndSource;
     private bool? _standby;
     private bool _followHudPosition;
     private bool _isLedRunning;
@@ -64,6 +67,33 @@ public partial class MainWindow : Window
         _pipeListener.HookMessageReceived += msg =>
             Dispatcher.InvokeAsync(() => _viewModel.HandleHookMessage(msg));
         _pipeListener.Start();
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        nint handle = new WindowInteropHelper(this).Handle;
+        _hwndSource = HwndSource.FromHwnd(handle);
+        _hwndSource?.AddHook(WndProc);
+    }
+
+    private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
+    {
+        // HUD 断开瞬间 Windows 会先把窗口迁到主屏并触发 WM_DPICHANGED/WM_DISPLAYCHANGE，
+        // 在此立即隐藏并阻断跨 DPI 放大，避免主屏闪现放大窗口。
+        if ((msg == WmDpiChanged || msg == WmDisplayChange) &&
+            _settings.AutoStandbyOnHudDisconnect &&
+            _followHudPosition &&
+            _standby != true &&
+            IsVisible &&
+            DisplayLocator.FindHudScreen() == null)
+        {
+            Hide();
+            if (msg == WmDpiChanged)
+                handled = true;
+        }
+
+        return 0;
     }
 
     internal void UpdateHudState(WinForms.Screen? screen, bool layoutChanged)
@@ -231,6 +261,8 @@ public partial class MainWindow : Window
     public void ExitApp()
     {
         SaveWindowPosition();
+        _hwndSource?.RemoveHook(WndProc);
+        _hwndSource = null;
         StopLedAnimation();
         _viewModel.Dispose();
         _hwMonitor.Dispose();

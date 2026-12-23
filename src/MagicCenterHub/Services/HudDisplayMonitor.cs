@@ -55,7 +55,8 @@ internal sealed class HudDisplayMonitor : IDisposable
             return;
 
         WinForms.Screen? screen = DisplayLocator.FindHudScreen();
-        if ((screen == null) != (_screen == null) && !confirm)
+        // 断开连接时立即通知隐藏待机，避免窗口被 Windows 迁到主屏并停留 2 秒；重连时仍保留 2 秒防抖等待屏幕稳定。
+        if (screen != null && _screen == null && !confirm)
         {
             if (!_debounce.IsEnabled)
                 _debounce.Start();
