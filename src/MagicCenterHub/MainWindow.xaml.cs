@@ -17,8 +17,6 @@ namespace MagicCenterHub;
 /// </summary>
 public partial class MainWindow : Window
 {
-    private const int HudPositionOffsetX = -1;
-    private const int HudPositionOffsetY = -2;
     private const int SwShowNoActivate = 4;
     private const uint SwpNoZOrder = 0x0004;
     private const uint SwpNoActivate = 0x0010;
@@ -27,7 +25,6 @@ public partial class MainWindow : Window
     private readonly NamedPipeListenerService _pipeListener;
     private readonly Settings _settings;
     private readonly HudTaskbarService _hudTaskbar;
-    private readonly Size _hudSize;
     private bool? _standby;
     private bool _followHudPosition;
     private bool _isLedRunning;
@@ -55,7 +52,6 @@ public partial class MainWindow : Window
     internal MainWindow(Settings settings, HudTaskbarService hudTaskbar)
     {
         InitializeComponent();
-        _hudSize = new Size(Width, Height);
         _settings = settings;
         _hudTaskbar = hudTaskbar;
         _viewModel = new MainViewModel(settings);
@@ -270,8 +266,9 @@ public partial class MainWindow : Window
     {
         _followHudPosition = true;
         RestoreNormalWindowState();
-        int x = hudScreen.Bounds.Left + HudPositionOffsetX;
-        int y = hudScreen.Bounds.Top + HudPositionOffsetY;
+        Drawing.Rectangle bounds = hudScreen.Bounds;
+        int x = bounds.Left;
+        int y = bounds.Top;
         if (_isFullScreen)
         {
             Matrix transform = GetWindowTransform();
@@ -281,10 +278,13 @@ public partial class MainWindow : Window
             return ApplyFullScreenBounds(hudScreen);
         }
 
-        Width = _hudSize.Width;
-        Height = _hudSize.Height;
+        // 先按目标 HUD 屏幕的物理矩形定位；若跨 DPI 触发 WM_DPICHANGED，MoveToScreenRect 会自动二次校正。
+        bool positioned = MoveToScreenRect(x, y, bounds.Width, bounds.Height);
+        Matrix hudTransform = GetWindowTransform();
+        Width = bounds.Width / hudTransform.M11;
+        Height = bounds.Height / hudTransform.M22;
 
-        return MoveToScreenPoint(x, y);
+        return positioned;
     }
 
     private bool MoveToScreenPoint(int x, int y)
@@ -292,7 +292,13 @@ public partial class MainWindow : Window
         Matrix transform = GetWindowTransform();
         int width = (int)Math.Round(Width * transform.M11);
         int height = (int)Math.Round(Height * transform.M22);
-        nint handle = new WindowInteropHelper(this).Handle;
+
+        return MoveToScreenRect(x, y, width, height);
+    }
+
+    private bool MoveToScreenRect(int x, int y, int width, int height)
+    {
+        nint handle = new WindowInteropHelper(this).EnsureHandle();
         if (IsIconic(handle) || IsZoomed(handle))
             return false;
 
@@ -300,7 +306,15 @@ public partial class MainWindow : Window
             rect.Right - rect.Left == width && rect.Bottom - rect.Top == height)
             return true;
 
-        return SetWindowPos(handle, 0, x, y, width, height, SwpNoZOrder | SwpNoActivate);
+        bool ok = SetWindowPos(handle, 0, x, y, width, height, SwpNoZOrder | SwpNoActivate);
+        // 跨不同 DPI 屏幕移动时，首次 SetWindowPos 可能触发 WM_DPICHANGED 导致 WPF 改写尺寸，再校正一次确保精确贴边。
+        if (GetWindowRect(handle, out rect) && (rect.Left != x || rect.Top != y ||
+            rect.Right - rect.Left != width || rect.Bottom - rect.Top != height))
+        {
+            ok = SetWindowPos(handle, 0, x, y, width, height, SwpNoZOrder | SwpNoActivate);
+        }
+
+        return ok;
     }
 
     [DllImport("user32.dll")]
@@ -417,11 +431,12 @@ public partial class MainWindow : Window
         Drawing.Rectangle area = _hudTaskbar.HasHiddenTaskbar(screen)
             ? screen.Bounds
             : screen.WorkingArea;
+        bool positioned = MoveToScreenRect(area.Left, area.Top, area.Width, area.Height);
         Matrix transform = GetWindowTransform();
         Width = area.Width / transform.M11;
         Height = area.Height / transform.M22;
 
-        return MoveToScreenPoint(area.Left, area.Top);
+        return positioned;
     }
 
     /// <summary>

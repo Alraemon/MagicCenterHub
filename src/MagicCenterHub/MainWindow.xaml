@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MagicCenterHub"
         xmlns:utils="clr-namespace:MagicCenterHub.Utils"
-        Title="MagicCenterHub" Width="1428" Height="284"
-        WindowStyle="None" AllowsTransparency="True" Background="Transparent" Focusable="True"
+        Title="MagicCenterHub" Width="1424" Height="280"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" Focusable="True"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
         Topmost="True" ShowInTaskbar="False"
@@ -254,8 +254,7 @@
 
     <!-- Outer Floating Glass Shell -->
     <Border Background="{StaticResource WindowGlassBg}"
-            BorderBrush="{StaticResource WindowOuterBorder}"
-            BorderThickness="1.2"
+            BorderThickness="0"
             CornerRadius="16"
             ClipToBounds="True">
         <Grid>
