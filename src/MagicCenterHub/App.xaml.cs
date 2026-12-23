@@ -16,7 +16,6 @@ namespace MagicCenterHub;
 public partial class App : Application
 {
     private const string AppName = "MagicCenterHub";
-    private const string RegRunKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
 
     private Mutex? _mutex;
     private bool _ownsMutex;
@@ -36,13 +35,13 @@ public partial class App : Application
             string arg = e.Args[0].ToLowerInvariant();
             if (arg == "/register")
             {
-                RegisterStartup();
+                StartupService.Register();
                 Shutdown();
                 return;
             }
             if (arg == "/unregister")
             {
-                UnregisterStartup();
+                StartupService.Unregister();
                 Shutdown();
                 return;
             }
@@ -368,27 +367,6 @@ public partial class App : Application
     public void ShowTrayMenu(int x, int y)
     {
         _trayMenu?.Show(x, y);
-    }
-
-    private static void RegisterStartup()
-    {
-        try
-        {
-            string exePath = Process.GetCurrentProcess().MainModule?.FileName ?? string.Empty;
-            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RegRunKey, true);
-            key?.SetValue(AppName, exePath);
-        }
-        catch { }
-    }
-
-    private static void UnregisterStartup()
-    {
-        try
-        {
-            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RegRunKey, true);
-            key?.DeleteValue(AppName, false);
-        }
-        catch { }
     }
 
     protected override void OnExit(ExitEventArgs e)

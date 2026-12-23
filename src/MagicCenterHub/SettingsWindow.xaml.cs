@@ -22,8 +22,6 @@ namespace MagicCenterHub;
 /// </summary>
 public partial class SettingsWindow : Window
 {
-    private const string AppName = "MagicCenterHub";
-    private const string RegRunKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
     private const string LatestReleaseApiUrl = "https://api.github.com/repos/ChenDaqian/MagicCenterHub/releases/latest";
     private const string LatestReleaseUrl = "https://github.com/ChenDaqian/MagicCenterHub/releases/latest";
     private static readonly HttpClient UpdateHttpClient = CreateUpdateHttpClient();
@@ -121,15 +119,7 @@ public partial class SettingsWindow : Window
     private void LoadValues()
     {
         // 开机启动
-        try
-        {
-            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RegRunKey, false);
-            ChkAutoStart.IsChecked = key?.GetValue(AppName) != null;
-        }
-        catch
-        {
-            ChkAutoStart.IsChecked = false;
-        }
+        ChkAutoStart.IsChecked = StartupService.IsEnabled();
 
         // 窗口置顶
         ChkTopMost.IsChecked = _settings.WindowTopMost;
@@ -427,20 +417,15 @@ public partial class SettingsWindow : Window
     private bool SaveSettings()
     {
         // 开机启动
-        try
+        bool autoStart = ChkAutoStart.IsChecked == true;
+        if (autoStart != StartupService.IsEnabled() && !StartupService.SetEnabled(autoStart))
         {
-            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RegRunKey, true);
-            if (ChkAutoStart.IsChecked == true)
-            {
-                string exePath = Process.GetCurrentProcess().MainModule?.FileName ?? "";
-                key?.SetValue(AppName, exePath);
-            }
-            else
-            {
-                key?.DeleteValue(AppName, false);
-            }
+            MessageBox.Show(
+                autoStart ? "注册开机自启计划任务失败，请确认程序以管理员权限运行。" : "移除开机自启计划任务失败，请确认程序以管理员权限运行。",
+                "提示",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
         }
-        catch { }
 
         // 窗口置顶
         _settings.WindowTopMost = ChkTopMost.IsChecked == true;
