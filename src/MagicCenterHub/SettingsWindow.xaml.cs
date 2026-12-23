@@ -22,8 +22,8 @@ namespace MagicCenterHub;
 /// </summary>
 public partial class SettingsWindow : Window
 {
-    private const string LatestReleaseApiUrl = "https://api.github.com/repos/ChenDaqian/MagicCenterHub/releases/latest";
-    private const string LatestReleaseUrl = "https://github.com/ChenDaqian/MagicCenterHub/releases/latest";
+    private const string LatestReleaseApiUrl = "https://api.github.com/repos/Alraemon/MagicCenterHub/releases/latest";
+    private const string LatestReleaseUrl = "https://github.com/Alraemon/MagicCenterHub/releases/latest";
     private static readonly HttpClient UpdateHttpClient = CreateUpdateHttpClient();
     private readonly Settings _settings;
     private readonly Action<Settings>? _onSaved;
@@ -104,11 +104,28 @@ public partial class SettingsWindow : Window
         return client;
     }
 
-    private static Version CurrentVersion => Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(0, 0, 0);
+    private static Version CurrentVersion => NormalizeVersion(
+        Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(0, 0, 0));
 
     private static string GetCurrentVersionText()
     {
+        string? infoVersion = Assembly.GetEntryAssembly()
+            ?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(infoVersion))
+        {
+            int metadataIndex = infoVersion.IndexOf('+');
+            string clean = (metadataIndex >= 0 ? infoVersion[..metadataIndex] : infoVersion).Trim().TrimStart('v', 'V');
+            if (!string.IsNullOrEmpty(clean))
+                return $"v{clean}";
+        }
+
         return FormatVersion(CurrentVersion);
+    }
+
+    private static Version NormalizeVersion(Version version)
+    {
+        return new Version(version.Major, version.Minor, Math.Max(version.Build, 0));
     }
 
     private static string FormatVersion(Version version)
@@ -576,14 +593,23 @@ public partial class SettingsWindow : Window
     {
         try
         {
-            (Version latestVersion, string releaseUrl) = await GetLatestReleaseAsync();
+            (Version latestVersion, string latestSuffix, string displayVersion, string releaseUrl) = await GetLatestReleaseAsync();
 
-            if (latestVersion > CurrentVersion)
+            string currentText = GetCurrentVersionText();
+            Version currentVersion = CurrentVersion;
+            string currentSuffix = string.Empty;
+            if (TryParseReleaseVersion(currentText, out Version parsedCurrent, out string parsedSuffix))
+            {
+                currentVersion = parsedCurrent;
+                currentSuffix = parsedSuffix;
+            }
+
+            if (CompareReleaseVersions(latestVersion, latestSuffix, currentVersion, currentSuffix) > 0)
             {
                 UpdateStatusText.Foreground = (Brush)FindResource("SettingsNotice");
-                UpdateStatusText.Text = $"发现新版本：{FormatVersion(latestVersion)}";
+                UpdateStatusText.Text = $"发现新版本：{displayVersion}";
                 MessageBox.Show(this,
-                    $"当前版本：{FormatVersion(CurrentVersion)}\n最新版本：{FormatVersion(latestVersion)}\n\n即将打开 GitHub Release 页面。",
+                    $"当前版本：{currentText}\n最新版本：{displayVersion}\n\n即将打开 GitHub Release 页面。",
                     "检查更新",
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 OpenUrl(releaseUrl);
@@ -607,7 +633,7 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private static async Task<(Version Version, string Url)> GetLatestReleaseAsync()
+    private static async Task<(Version Version, string Suffix, string DisplayVersion, string Url)> GetLatestReleaseAsync()
     {
         try
         {
@@ -627,7 +653,7 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private static async Task<(Version Version, string Url)> GetLatestReleaseFromApiAsync()
+    private static async Task<(Version Version, string Suffix, string DisplayVersion, string Url)> GetLatestReleaseFromApiAsync()
     {
         using HttpResponseMessage response = await UpdateHttpClient.GetAsync(LatestReleaseApiUrl);
         response.EnsureSuccessStatusCode();
@@ -637,11 +663,12 @@ public partial class SettingsWindow : Window
         JsonElement root = document.RootElement;
 
         if (!root.TryGetProperty("tag_name", out JsonElement tagElement) ||
-            !TryParseReleaseVersion(tagElement.GetString(), out Version latestVersion))
+            !TryParseReleaseVersion(tagElement.GetString(), out Version latestVersion, out string latestSuffix))
         {
             throw new InvalidOperationException("GitHub Release 版本无效。");
         }
 
+        string displayVersion = FormatReleaseTag(tagElement.GetString(), latestVersion);
         string releaseUrl = LatestReleaseUrl;
         if (root.TryGetProperty("html_url", out JsonElement urlElement) &&
             Uri.TryCreate(urlElement.GetString(), UriKind.Absolute, out Uri? parsedUrl) &&
@@ -650,10 +677,10 @@ public partial class SettingsWindow : Window
             releaseUrl = parsedUrl.AbsoluteUri;
         }
 
-        return (latestVersion, releaseUrl);
+        return (latestVersion, latestSuffix, displayVersion, releaseUrl);
     }
 
-    private static async Task<(Version Version, string Url)> GetLatestReleaseFromPageAsync()
+    private static async Task<(Version Version, string Suffix, string DisplayVersion, string Url)> GetLatestReleaseFromPageAsync()
     {
         using HttpResponseMessage response = await UpdateHttpClient.GetAsync(
             LatestReleaseUrl, HttpCompletionOption.ResponseHeadersRead);
@@ -666,38 +693,86 @@ public partial class SettingsWindow : Window
             : LatestReleaseUrl;
 
         string pageContent = await response.Content.ReadAsStringAsync();
-        if (!TryParseReleaseVersion(tagName, out Version latestVersion))
+        if (!TryParseReleaseVersion(tagName, out Version latestVersion, out string latestSuffix))
         {
             Match tagMatch = Regex.Match(
                 pageContent,
-                @"/ChenDaqian/MagicCenterHub/releases/tag/([^""/?<]+)",
+                @"/Alraemon/MagicCenterHub/releases/tag/([^""/?<]+)",
                 RegexOptions.IgnoreCase);
             tagName = tagMatch.Success ? tagMatch.Groups[1].Value : null;
             releaseUrl = tagName == null ? releaseUrl :
-                $"https://github.com/ChenDaqian/MagicCenterHub/releases/tag/{tagName}";
+                $"https://github.com/Alraemon/MagicCenterHub/releases/tag/{tagName}";
         }
 
-        if (!TryParseReleaseVersion(tagName, out latestVersion))
+        if (!TryParseReleaseVersion(tagName, out latestVersion, out latestSuffix))
             throw new InvalidOperationException("无法从 GitHub Release 页面读取版本。");
 
-        return (latestVersion, releaseUrl);
+        return (latestVersion, latestSuffix, FormatReleaseTag(tagName, latestVersion), releaseUrl);
     }
 
-    private static bool TryParseReleaseVersion(string? tagName, out Version version)
+    private static string FormatReleaseTag(string? tagName, Version fallbackVersion)
+    {
+        string? trimmed = tagName?.Trim().TrimStart('v', 'V');
+        return !string.IsNullOrEmpty(trimmed) ? $"v{trimmed}" : FormatVersion(fallbackVersion);
+    }
+
+    private static int CompareReleaseVersions(Version leftVersion, string leftSuffix, Version rightVersion, string rightSuffix)
+    {
+        int baseComparison = leftVersion.CompareTo(rightVersion);
+        if (baseComparison != 0)
+            return baseComparison;
+
+        if (string.IsNullOrEmpty(leftSuffix) && string.IsNullOrEmpty(rightSuffix))
+            return 0;
+        if (string.IsNullOrEmpty(leftSuffix))
+            return 1;
+        if (string.IsNullOrEmpty(rightSuffix))
+            return -1;
+
+        string[] leftParts = leftSuffix.Split('.');
+        string[] rightParts = rightSuffix.Split('.');
+        int count = Math.Min(leftParts.Length, rightParts.Length);
+        for (int i = 0; i < count; i++)
+        {
+            bool leftIsNum = int.TryParse(leftParts[i], out int leftNum);
+            bool rightIsNum = int.TryParse(rightParts[i], out int rightNum);
+            int partComparison = (leftIsNum, rightIsNum) switch
+            {
+                (true, true) => leftNum.CompareTo(rightNum),
+                (true, false) => -1,
+                (false, true) => 1,
+                _ => string.Compare(leftParts[i], rightParts[i], StringComparison.OrdinalIgnoreCase)
+            };
+            if (partComparison != 0)
+                return partComparison;
+        }
+
+        return leftParts.Length.CompareTo(rightParts.Length);
+    }
+
+    private static bool TryParseReleaseVersion(string? tagName, out Version version, out string suffix)
     {
         version = new Version(0, 0, 0);
+        suffix = string.Empty;
         if (string.IsNullOrWhiteSpace(tagName))
             return false;
 
         string normalized = tagName.Trim().TrimStart('v', 'V');
-        int suffixIndex = normalized.IndexOfAny(['-', '+']);
+        int metadataIndex = normalized.IndexOf('+');
+        if (metadataIndex >= 0)
+            normalized = normalized[..metadataIndex];
+
+        int suffixIndex = normalized.IndexOf('-');
         if (suffixIndex >= 0)
+        {
+            suffix = normalized[(suffixIndex + 1)..];
             normalized = normalized[..suffixIndex];
+        }
 
         if (!Version.TryParse(normalized, out Version? parsedVersion) || parsedVersion == null)
             return false;
 
-        version = parsedVersion;
+        version = NormalizeVersion(parsedVersion);
         return true;
     }
 }

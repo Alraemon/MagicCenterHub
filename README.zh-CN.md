@@ -6,17 +6,19 @@
 
 Windows 桌面系统监控悬浮窗，实时显示硬件指标 + Claude Code hook LED 灯效指示。
 
-[English](https://github.com/Chendaqian/MagicCenterHub/blob/master/README.md) · [User guide / Wiki]([wiki/wiki.md](https://github.com/Chendaqian/MagicCenterHub/wiki))
+> 原作者：[Chendaqian](https://github.com/Chendaqian)（[Chendaqian/MagicCenterHub](https://github.com/Chendaqian/MagicCenterHub)） · 维护与修改：[Erwin Qi (Alraemon)](https://github.com/Alraemon)（[Alraemon/MagicCenterHub](https://github.com/Alraemon/MagicCenterHub)） · 当前版本：`v1.1.3-a.1`
+
+[English](https://github.com/Alraemon/MagicCenterHub/blob/master/README.md) · [User guide / Wiki](wiki/wiki.md)
 
 [![.NET 10](https://img.shields.io/badge/.NET-10-blue)](https://dotnet.microsoft.com/)
 [![WPF](https://img.shields.io/badge/UI-WPF-purple)](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/)
 [![Windows](https://img.shields.io/badge/Platform-Windows-0078d4)](https://www.microsoft.com/windows)
-[![GitHub Release](https://img.shields.io/github/v/release/ChenDaqian/MagicCenterHub?label=Release)](https://github.com/ChenDaqian/MagicCenterHub/releases/latest)
-[![Build Status](https://img.shields.io/github/actions/workflow/status/ChenDaqian/MagicCenterHub/publish.yml?label=Build)](https://github.com/ChenDaqian/MagicCenterHub/actions/workflows/publish.yml)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![GitHub Stars](https://img.shields.io/github/stars/ChenDaqian/MagicCenterHub?style=flat)](https://github.com/ChenDaqian/MagicCenterHub/stargazers)
-[![GitHub Downloads](https://img.shields.io/github/downloads/ChenDaqian/MagicCenterHub/total?style=flat)](https://github.com/ChenDaqian/MagicCenterHub/releases/latest)
-[![GitHub Last Commit](https://img.shields.io/github/last-commit/ChenDaqian/MagicCenterHub?style=flat)](https://github.com/ChenDaqian/MagicCenterHub/commits/master)
+[![GitHub Release](https://img.shields.io/github/v/release/Alraemon/MagicCenterHub?label=Release)](https://github.com/Alraemon/MagicCenterHub/releases/latest)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/Alraemon/MagicCenterHub/publish.yml?label=Build)](https://github.com/Alraemon/MagicCenterHub/actions/workflows/publish.yml)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE.txt)
+[![GitHub Stars](https://img.shields.io/github/stars/Alraemon/MagicCenterHub?style=flat)](https://github.com/Alraemon/MagicCenterHub/stargazers)
+[![GitHub Downloads](https://img.shields.io/github/downloads/Alraemon/MagicCenterHub/total?style=flat)](https://github.com/Alraemon/MagicCenterHub/releases/latest)
+[![GitHub Last Commit](https://img.shields.io/github/last-commit/Alraemon/MagicCenterHub?style=flat)](https://github.com/Alraemon/MagicCenterHub/commits/master)
 
 ## 功能特性
 
@@ -204,12 +206,17 @@ ZIP 文件名带版本号，包内顶层目录不带版本号（`MagicCenterHub-
 
 > 事件到灯效编号的映射在 `hooks/claude-code-settings-example.json` 中配置。
 
+## 作者与致谢
+
+- **原作者**：[Chendaqian](https://github.com/Chendaqian) — [Chendaqian/MagicCenterHub](https://github.com/Chendaqian/MagicCenterHub)
+- **维护 / 修改**：[Erwin Qi (Alraemon)](https://github.com/Alraemon) — [Alraemon/MagicCenterHub](https://github.com/Alraemon/MagicCenterHub)
+
 ## Contributors
-<a href="https://github.com/Chendaqian/MagicCenterHub/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Chendaqian/MagicCenterHub" />
+<a href="https://github.com/Alraemon/MagicCenterHub/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Alraemon/MagicCenterHub" />
 </a>
 
-## Star History
+## Star History（原项目）
 
 <a href="https://www.star-history.com/?repos=Chendaqian%2FMagicCenterHub&type=date&legend=top-left">
  <picture>

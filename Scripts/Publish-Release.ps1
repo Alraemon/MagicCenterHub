@@ -63,8 +63,8 @@ if ($LASTEXITCODE -ne 0) {
     throw '无法读取项目版本。'
 }
 $version = ($versionOutput | Out-String).Trim()
-if ($version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
-    throw "项目版本必须为三段式版本号：$version"
+if ($version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:\.(0|[1-9][0-9]*))?(?:-[0-9A-Za-z.-]+)?$') {
+    throw "项目版本格式无效（示例：1.1.3-a.1 或 1.1.3）：$version"
 }
 
 $notes = & (Join-Path $PSScriptRoot 'Get-ReleaseNotes.ps1') -Version $version

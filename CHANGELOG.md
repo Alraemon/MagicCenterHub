@@ -1,5 +1,26 @@
 # 更新日志
 
+## 1.1.3-a.1 - 2026-12-23
+
+### 新增
+
+- 新增 Antigravity Agent 状态 LED 灯效支持，包括 `AgentSource` 设置项、`send-antigravity-hook.ps1`、`antigravity-hooks-example.json` 和 `Antigravity.png` 图标，并将 hook 脚本随构建与发布输出。
+- 新增监控 GPU 选择（核显 GPU 0 / NVIDIA 独显 GPU 1），独显休眠时显示非活动状态且不强行唤醒。
+- 新增 Debug 编译下的主屏窗口调试模式。
+- 在「设置 → 关于」、项目元数据、`LICENSE.txt` 和 README 中保留原作者 [Chendaqian](https://github.com/Chendaqian) 并新增维护者 [Erwin Qi (Alraemon)](https://github.com/Alraemon)。
+
+### 优化
+
+- 升级目标框架至 .NET 10（`net10.0-windows`）。
+- 重设计主窗口与设置窗口为赛博朋克玻璃风格，新增发光效果转换器并优化实机显示效果。
+- 独立 `StartupService` 管理开机自启动计划任务。
+- 更新版本检测与发布脚本以支持 `1.1.3-a.1` 等带分支后缀的版本号格式及当前分支仓库更新检查。
+
+### 修复
+
+- 修复 Lenovo MagicBay HUD 断开时悬浮窗未正确关闭/待机的问题。
+- 修复开机自启动与 Antigravity hook 脚本配置问题。
+
 ## 1.1.3 - 2026-12-17
 
 ### 新增

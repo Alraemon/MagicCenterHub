@@ -399,7 +399,7 @@
                                         <Button x:Name="BtnCheckUpdate" Content="检查更新" DockPanel.Dock="Right"
                                                 Style="{StaticResource PrimaryButton}" Click="CheckUpdate_Click" />
                                         <TextBlock VerticalAlignment="Center" Margin="0,0,10,0">
-                                            <Hyperlink NavigateUri="https://github.com/Chendaqian/MagicCenterHub/releases/latest"
+                                            <Hyperlink NavigateUri="https://github.com/Alraemon/MagicCenterHub/releases/latest"
                                                        RequestNavigate="OpenLink_RequestNavigate"
                                                        Style="{StaticResource AboutLink}">打开 GitHub Releases</Hyperlink>
                                         </TextBlock>
@@ -426,14 +426,24 @@
                                         <Run x:Name="TxtAppVersion" />
                                     </TextBlock>
                                     <TextBlock Margin="0,0,0,4">
-                                        <Run Text="作者：" Foreground="{StaticResource SettingsMuted}" />
+                                        <Run Text="原作者：" Foreground="{StaticResource SettingsMuted}" />
                                         <Hyperlink NavigateUri="https://github.com/Chendaqian" RequestNavigate="OpenLink_RequestNavigate"
                                                    Style="{StaticResource AboutLink}">Chendaqian</Hyperlink>
                                     </TextBlock>
-                                    <TextBlock TextWrapping="Wrap">
-                                        <Run Text="项目地址：" Foreground="{StaticResource SettingsMuted}" />
+                                    <TextBlock Margin="0,0,0,4">
+                                        <Run Text="维护/修改：" Foreground="{StaticResource SettingsMuted}" />
+                                        <Hyperlink NavigateUri="https://github.com/Alraemon" RequestNavigate="OpenLink_RequestNavigate"
+                                                   Style="{StaticResource AboutLink}">Erwin Qi (Alraemon)</Hyperlink>
+                                    </TextBlock>
+                                    <TextBlock Margin="0,0,0,4" TextWrapping="Wrap">
+                                        <Run Text="原项目地址：" Foreground="{StaticResource SettingsMuted}" />
                                         <Hyperlink NavigateUri="https://github.com/Chendaqian/MagicCenterHub" RequestNavigate="OpenLink_RequestNavigate"
                                                    Style="{StaticResource AboutLink}">github.com/Chendaqian/MagicCenterHub</Hyperlink>
+                                    </TextBlock>
+                                    <TextBlock TextWrapping="Wrap">
+                                        <Run Text="当前仓库：" Foreground="{StaticResource SettingsMuted}" />
+                                        <Hyperlink NavigateUri="https://github.com/Alraemon/MagicCenterHub" RequestNavigate="OpenLink_RequestNavigate"
+                                                   Style="{StaticResource AboutLink}">github.com/Alraemon/MagicCenterHub</Hyperlink>
                                     </TextBlock>
                                 </StackPanel>
                             </Border>
@@ -478,7 +488,7 @@
                                             <Image Source="Resources/About/cc-by-4.0.png" Width="88" Height="31" Stretch="Uniform" />
                                         </Button>
                                         <Button Style="{StaticResource DeclarationImageButton}" Click="AboutBadge_Click" Margin="0,8" HorizontalAlignment="Left"
-                                                Tag="https://github.com/Chendaqian/MagicCenterHub/blob/master/LICENSE.txt"
+                                                Tag="https://github.com/Alraemon/MagicCenterHub/blob/master/LICENSE.txt"
                                                 AutomationProperties.Name="MagicCenterHub 的 MIT 许可证">
                                             <Image Source="Resources/About/mit-white.png" Height="28" Stretch="Uniform" />
                                         </Button>

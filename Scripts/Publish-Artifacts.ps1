@@ -36,8 +36,8 @@ if (-not $Version) {
     }
     $Version = ($versionOutput | Out-String).Trim()
 }
-if ($Version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
-    throw "项目版本必须为三段式版本号：$Version"
+if ($Version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:\.(0|[1-9][0-9]*))?(?:-[0-9A-Za-z.-]+)?$') {
+    throw "项目版本格式无效（示例：1.1.3-a.1 或 1.1.3）：$Version"
 }
 
 $isLocal = -not $env:CI -and -not $env:GITHUB_ACTIONS
@@ -103,9 +103,11 @@ foreach ($variant in 'self-contained', 'framework') {
             throw "制品 $name 缺少 $file。"
         }
     }
+    $baseVersion = ($Version -split '-', 2)[0]
+    $expectedAssemblyVersion = if ($baseVersion -match '^\d+\.\d+$') { "$baseVersion.0.0" } else { "$baseVersion.0" }
     $assemblyVersion = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $directory 'MagicCenterHub.dll')).Version
-    if ($assemblyVersion.ToString() -ne "$Version.0") {
-        throw "制品 $name 的程序集版本为 $assemblyVersion。"
+    if ($assemblyVersion.ToString() -ne $expectedAssemblyVersion) {
+        throw "制品 $name 的程序集版本为 $assemblyVersion（预期 $expectedAssemblyVersion）。"
     }
     $archive = Join-Path $outputRoot "$name.zip"
     if (Test-Path -LiteralPath $archive) {
