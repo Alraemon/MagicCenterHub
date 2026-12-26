@@ -4,6 +4,7 @@ using MagicCenterHub.ViewModels;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -22,6 +23,7 @@ public partial class MainWindow : Window
     private const uint SwpNoActivate = 0x0010;
     private const int WmDisplayChange = 0x007E;
     private const int WmDpiChanged = 0x02E0;
+    private static readonly string[] DefaultPanelOrder = ["Cpu", "Gpu", "RamPower", "DiskNetwork"];
     private readonly MainViewModel _viewModel;
     private readonly HardwareMonitorService _hwMonitor;
     private readonly NamedPipeListenerService _pipeListener;
@@ -66,7 +68,9 @@ public partial class MainWindow : Window
         _pipeListener = new NamedPipeListenerService();
         _pipeListener.HookMessageReceived += msg =>
             Dispatcher.InvokeAsync(() => _viewModel.HandleHookMessage(msg));
-        _pipeListener.Start();
+
+        ApplyPanelOrder();
+        ApplyLedVisibility();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -142,11 +146,13 @@ public partial class MainWindow : Window
         else
             RestoreWindowPosition();
 
-        _viewModel.ResumeLed();
+        if (!_settings.HideLed)
+            _viewModel.ResumeLed();
         if (!IsVisible)
             Show();
         _hwMonitor.Start(_settings.PollIntervalMs, _settings.GpuIndex);
-        StartLedAnimation();
+        if (!_settings.HideLed)
+            StartLedAnimation();
     }
 
 #if DEBUG
@@ -164,11 +170,13 @@ public partial class MainWindow : Window
 
             CenterOnPrimaryScreen();
         }
-        _viewModel.ResumeLed();
+        if (!_settings.HideLed)
+            _viewModel.ResumeLed();
         if (!IsVisible)
             Show();
         _hwMonitor.Start(_settings.PollIntervalMs, _settings.GpuIndex);
-        StartLedAnimation();
+        if (!_settings.HideLed)
+            StartLedAnimation();
     }
 #endif
 
@@ -239,12 +247,9 @@ public partial class MainWindow : Window
 
     private void Window_MouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
-        // 获取鼠标位置并显示托盘菜单
-        Drawing.Point mousePos = WinForms.Cursor.Position;
         if (Application.Current is App app)
-        {
-            app.ShowTrayMenu(mousePos.X, mousePos.Y);
-        }
+            app.ShowTrayMenu();
+
         e.Handled = true;
     }
 
@@ -263,6 +268,7 @@ public partial class MainWindow : Window
         SaveWindowPosition();
         _hwndSource?.RemoveHook(WndProc);
         _hwndSource = null;
+        Hide();
         StopLedAnimation();
         _viewModel.Dispose();
         _hwMonitor.Dispose();
@@ -472,7 +478,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// 应用新配置（窗口置顶、采集间隔等）
+    /// 应用新配置（窗口置顶、采集间隔、LED 显隐与面板布局等）
     /// </summary>
     public void ApplySettings(Settings newSettings)
     {
@@ -489,6 +495,87 @@ public partial class MainWindow : Window
 #endif
         Topmost = newSettings.WindowTopMost;
         _hwMonitor.UpdateInterval(newSettings.PollIntervalMs);
+        ApplyLedVisibility();
+        ApplyPanelOrder();
+    }
+
+    /// <summary>
+    /// 规范化面板排序列表，确保包含且仅包含 4 个有效区块
+    /// </summary>
+    internal static List<string> NormalizePanelOrder(IEnumerable<string>? order)
+    {
+        List<string> normalized = new(DefaultPanelOrder.Length);
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+
+        if (order != null)
+        {
+            foreach (string id in order)
+            {
+                string? canonical = Array.Find(DefaultPanelOrder,
+                    item => string.Equals(item, id, StringComparison.OrdinalIgnoreCase));
+                if (canonical != null && seen.Add(canonical))
+                    normalized.Add(canonical);
+            }
+        }
+
+        foreach (string id in DefaultPanelOrder)
+        {
+            if (seen.Add(id))
+                normalized.Add(id);
+        }
+
+        return normalized;
+    }
+
+    private void ApplyLedVisibility()
+    {
+        bool hideLed = _settings.HideLed;
+        LedColumn.Width = hideLed
+            ? new GridLength(0)
+            : new GridLength(128);
+        LedGapColumn.Width = hideLed
+            ? new GridLength(0)
+            : new GridLength(12);
+        LedPanel.Visibility = hideLed
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+
+        if (hideLed)
+        {
+            StopLedAnimation();
+            _viewModel.PauseLed();
+            _pipeListener.Stop();
+        }
+        else
+        {
+            _pipeListener.Start();
+            if (!IsInStandby)
+            {
+                _viewModel.ResumeLed();
+                StartLedAnimation();
+            }
+        }
+    }
+
+    private void ApplyPanelOrder()
+    {
+        List<string> order = NormalizePanelOrder(_settings.PanelOrder);
+        _settings.PanelOrder = order;
+
+        ColumnDefinition[] columns = [PanelCol0, PanelCol1, PanelCol2, PanelCol3];
+        for (int index = 0; index < order.Count; index++)
+        {
+            (UIElement panel, double weight) = order[index] switch
+            {
+                "Cpu" => ((UIElement)CpuPanel, 1.0),
+                "Gpu" => (GpuPanel, 1.08),
+                "RamPower" => (RamPowerPanel, 1.08),
+                _ => (DiskNetworkPanel, 1.16)
+            };
+
+            columns[index].Width = new GridLength(weight, GridUnitType.Star);
+            Grid.SetColumn(panel, index * 2);
+        }
     }
 
     /// <summary>

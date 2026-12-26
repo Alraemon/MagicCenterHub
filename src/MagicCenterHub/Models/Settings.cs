@@ -8,12 +8,12 @@ public class Settings
     /// <summary>
     /// 窗口 X 坐标（-1 表示自动定位）
     /// </summary>
-    public double WindowLeft { get; set; } = -1499;
+    public double WindowLeft { get; set; } = -1;
 
     /// <summary>
     /// 窗口 Y 坐标（-1 表示自动定位）
     /// </summary>
-    public double WindowTop { get; set; } = -769;
+    public double WindowTop { get; set; } = -1;
 
     /// <summary>
     /// 窗口是否置顶
@@ -21,24 +21,50 @@ public class Settings
     public bool WindowTopMost { get; set; } = true;
 
     /// <summary>
-    /// 在程序运行期间隐藏 Lenovo MagicBay HUD 的任务栏。
+    /// 在程序运行期间隐藏 Lenovo MagicBay HUD 的任务栏
     /// </summary>
-    public bool HideHudTaskbar { get; set; }
+    public bool HideHudTaskbar { get; set; } = true;
 
     /// <summary>
-    /// 在程序运行期间阻止鼠标进入 HUD 副屏。
+    /// 退出程序时是否恢复已隐藏的 HUD 任务栏
     /// </summary>
-    public bool BlockHudCursor { get; set; }
+    public bool RestoreHudTaskbarOnExit { get; set; }
 
     /// <summary>
-    /// 在程序运行期间禁止除 HUD 主界面外的其他窗口出现在小屏上（含设置界面）。
+    /// 在程序运行期间阻止鼠标进入 HUD 副屏
+    /// </summary>
+    public bool BlockHudCursor { get; set; } = true;
+
+    /// <summary>
+    /// 在程序运行期间禁止除 HUD 主界面外的其他窗口出现在小屏上（含设置界面）
     /// </summary>
     public bool KeepOtherWindowsOffHud { get; set; }
 
     /// <summary>
-    /// 小屏断开时进入托盘待机，重新连接后恢复。
+    /// 小屏断开时进入托盘待机，重新连接后恢复
     /// </summary>
-    public bool AutoStandbyOnHudDisconnect { get; set; }
+    public bool AutoStandbyOnHudDisconnect { get; set; } = true;
+
+    /// <summary>
+    /// 外观主题标识（CyberpunkGlass、System、Light 或各内置配色主题）
+    /// </summary>
+    public string Theme { get; set; } = "CyberpunkGlass";
+
+    /// <summary>
+    /// 是否隐藏主窗口左侧 LED 灯柱并关闭命名管道监听
+    /// </summary>
+    public bool HideLed { get; set; }
+
+    /// <summary>
+    /// 主窗口硬件监控区块排列顺序
+    /// </summary>
+    public List<string> PanelOrder { get; set; } = new()
+    {
+        "Cpu",
+        "Gpu",
+        "RamPower",
+        "DiskNetwork"
+    };
 
 #if DEBUG
     /// <summary>
@@ -88,9 +114,9 @@ public class Settings
     public int LedIdleRestoreSeconds { get; set; } = 600;
 
     /// <summary>
-    /// Agent 状态灯来源（"claudecode" 或 "antigravity"）
+    /// Agent 状态灯来源（当前内置 "antigravity"，预留后续扩展）
     /// </summary>
-    public string AgentSource { get; set; } = "claudecode";
+    public string AgentSource { get; set; } = "antigravity";
 }
 
 /// <summary>

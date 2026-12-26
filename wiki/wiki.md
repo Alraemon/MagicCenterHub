@@ -4,7 +4,7 @@ MagicCenterHub 是一个 Windows 桌面监控悬浮窗，显示 CPU、GPU、内�
 
 [项目主页](../README.md) · [下载程序](https://github.com/Alraemon/MagicCenterHub/releases) · [原项目](https://github.com/Chendaqian/MagicCenterHub) · [版本日志](../CHANGELOG.md) · [中文介绍](../README.zh-CN.md)
 
-本文原以 1.1.0 的界面和功能为基础编写；当前版本为 `v1.1.3-a.1`（由 [Erwin Qi (Alraemon)](https://github.com/Alraemon) 基于原作者 [Chendaqian](https://github.com/Chendaqian) 的 `v1.1.3` 继续维护）。截图中的硬件数值取自一次采样，位置预设使用示例数据。
+本文原以 1.1.0 的界面和功能为基础编写；当前版本为 `v1.3.0-a.1`（由 [Erwin Qi (Alraemon)](https://github.com/Alraemon) 基于原作者 [Chendaqian](https://github.com/Chendaqian) 的 `v1.3.0` 继续维护）。截图中的硬件数值取自一次采样，位置预设使用示例数据。
 
 ## 下载与启动
 

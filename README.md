@@ -6,7 +6,7 @@
 
 A Windows desktop monitoring widget with real-time hardware metrics and Claude Code hook LED indicator.
 
-> Originally created by [Chendaqian](https://github.com/Chendaqian) ([Chendaqian/MagicCenterHub](https://github.com/Chendaqian/MagicCenterHub)) · Maintained & modified by [Erwin Qi (Alraemon)](https://github.com/Alraemon) ([Alraemon/MagicCenterHub](https://github.com/Alraemon/MagicCenterHub)) · Current version: `v1.1.3-a.1`
+> Originally created by [Chendaqian](https://github.com/Chendaqian) ([Chendaqian/MagicCenterHub](https://github.com/Chendaqian/MagicCenterHub)) · Maintained & modified by [Erwin Qi (Alraemon)](https://github.com/Alraemon) ([Alraemon/MagicCenterHub](https://github.com/Alraemon/MagicCenterHub)) · Current version: `v1.3.0-a.1`
 
 [中文文档](https://github.com/Alraemon/MagicCenterHub/blob/master/README.zh-CN.md) · [User guide / Wiki](wiki/wiki.md)
 

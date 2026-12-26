@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace MagicCenterHub.Services;
 
 /// <summary>
-/// 命名管道 hook 消息模型（兼容 Claude Code 与 Antigravity）
+/// 命名管道 hook 消息模型（当前支持 Antigravity，预留其他 Agent 扩展）
 /// </summary>
 public class HookMessage
 {
@@ -23,7 +23,7 @@ public class HookMessage
     public bool HasLedMode { get; set; }
 
     /// <summary>
-    /// 来源 Agent（如 "claudecode"、"antigravity"），为空时兼容旧协议不过滤
+    /// 来源 Agent（如 "antigravity"，预留后续扩展；为空时兼容旧协议不过滤）
     /// </summary>
     public string? Agent { get; set; }
 
@@ -54,10 +54,11 @@ public class HookMessage
 }
 
 /// <summary>
-/// 命名管道监听服务，接收 Claude Code hook 消息
+/// 命名管道监听服务，接收 Agent hook 消息
 /// </summary>
 public class NamedPipeListenerService : IDisposable
 {
+    // 保留既有管道名称以兼容现有 hook 脚本
     private const string PipeName = "ClaudeCodeMagicCenterHub";
     private CancellationTokenSource? _cts;
     private bool _isRunning;
@@ -77,7 +78,26 @@ public class NamedPipeListenerService : IDisposable
 
         _isRunning = true;
         _cts = new CancellationTokenSource();
-        Task.Run(() => ListenLoop(_cts.Token));
+        CancellationToken token = _cts.Token;
+        _ = Task.Run(() => ListenLoop(token));
+    }
+
+    /// <summary>
+    /// 停止管道监听
+    /// </summary>
+    public void Stop()
+    {
+        if (!_isRunning)
+            return;
+
+        _isRunning = false;
+        CancellationTokenSource? cts = _cts;
+        _cts = null;
+        if (cts != null)
+        {
+            cts.Cancel();
+            cts.Dispose();
+        }
     }
 
     private async Task ListenLoop(CancellationToken ct)
@@ -119,7 +139,14 @@ public class NamedPipeListenerService : IDisposable
             catch (Exception error) // 管道异常，记录并短暂等待后重试
             {
                 Trace.TraceWarning($"命名管道监听异常：{error.Message}");
-                await Task.Delay(500, ct);
+                try
+                {
+                    await Task.Delay(1000, ct);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
             }
         }
     }
@@ -169,9 +196,7 @@ public class NamedPipeListenerService : IDisposable
     /// </summary>
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
-        _isRunning = false;
+        Stop();
         GC.SuppressFinalize(this);
     }
 }

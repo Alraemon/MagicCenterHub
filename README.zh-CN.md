@@ -6,7 +6,7 @@
 
 Windows 桌面系统监控悬浮窗，实时显示硬件指标 + Claude Code hook LED 灯效指示。
 
-> 原作者：[Chendaqian](https://github.com/Chendaqian)（[Chendaqian/MagicCenterHub](https://github.com/Chendaqian/MagicCenterHub)） · 维护与修改：[Erwin Qi (Alraemon)](https://github.com/Alraemon)（[Alraemon/MagicCenterHub](https://github.com/Alraemon/MagicCenterHub)） · 当前版本：`v1.1.3-a.1`
+> 原作者：[Chendaqian](https://github.com/Chendaqian)（[Chendaqian/MagicCenterHub](https://github.com/Chendaqian/MagicCenterHub)） · 维护与修改：[Erwin Qi (Alraemon)](https://github.com/Alraemon)（[Alraemon/MagicCenterHub](https://github.com/Alraemon/MagicCenterHub)） · 当前版本：`v1.3.0-a.1`
 
 [English](https://github.com/Alraemon/MagicCenterHub/blob/master/README.md) · [User guide / Wiki](wiki/wiki.md)
 

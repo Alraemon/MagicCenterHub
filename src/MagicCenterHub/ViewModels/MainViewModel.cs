@@ -13,16 +13,27 @@ namespace MagicCenterHub.ViewModels;
 /// </summary>
 public class MainViewModel : INotifyPropertyChanged, IDisposable
 {
-    private static readonly Brush HealthyBrush = CreateFrozenBrush(Color.FromRgb(0x22, 0xF5, 0xA8));
-    private static readonly Brush WarningBrush = CreateFrozenBrush(Color.FromRgb(0xFF, 0xC8, 0x45));
-    private static readonly Brush CriticalBrush = CreateFrozenBrush(Color.FromRgb(0xFF, 0x4D, 0x79));
-    private static readonly Brush InactiveBrush = CreateFrozenBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
-    private static readonly Brush AcBadgeBorderBrush = CreateFrozenBrush(Color.FromArgb(0x44, 0x22, 0xF5, 0xA8));
-    private static readonly Brush BatteryBadgeBrush = CreateFrozenBrush(Color.FromRgb(0xFB, 0xBF, 0x24));
-    private static readonly Brush BatteryBadgeBorderBrush = CreateFrozenBrush(Color.FromArgb(0x44, 0xFB, 0xBF, 0x24));
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, PropertyChangedEventArgs> PropertyChangedArgs = new();
 
     private readonly Settings _settings;
+    private Brush _healthyBrush;
+    private Brush _warningBrush;
+    private Brush _criticalBrush;
+    private Brush _mutedBrush;
+    private Brush _acBadgeBorderBrush;
+    private Brush _batteryBadgeBrush;
+    private Brush _batteryBadgeBorderBrush;
+    private Color _accentCyanColor;
+    private Color _accentVioletColor;
+    private Color _accentSkyColor;
+    private Color _healthyColor;
+    private Color _warningColor;
+    private Color _netDownColor;
+    private double _titleGlowOpacity;
+    private double _metricGlowOpacity;
+    private double _badgeGlowOpacity;
+    private double _subMetricGlowOpacity;
+    private bool _hasHardwareData;
     private HardwareData _hwData = new();
     private LedMode _currentLedMode = LedMode.BothOff;
     private ILedEffect _ledEffect;
@@ -51,10 +62,10 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _cpuTempText = "N/A";
     private double _cpuUsagePercent;
     private double _cpuTempPercent;
-    private Brush _cpuUsageColor = HealthyBrush;
-    private Brush _cpuTempColor = HealthyBrush;
-    private Brush _cpuUsageBarColor = HealthyBrush;
-    private Brush _cpuTempBarColor = HealthyBrush;
+    private Brush _cpuUsageColor = Brushes.Transparent;
+    private Brush _cpuTempColor = Brushes.Transparent;
+    private Brush _cpuUsageBarColor = Brushes.Transparent;
+    private Brush _cpuTempBarColor = Brushes.Transparent;
 
     // GPU
     private string _gpuUsageText = "N/A";
@@ -64,10 +75,10 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _gpuTempText = "N/A";
     private double _gpuUsagePercent;
     private double _gpuTempPercent;
-    private Brush _gpuUsageColor = HealthyBrush;
-    private Brush _gpuTempColor = HealthyBrush;
-    private Brush _gpuUsageBarColor = HealthyBrush;
-    private Brush _gpuTempBarColor = HealthyBrush;
+    private Brush _gpuUsageColor = Brushes.Transparent;
+    private Brush _gpuTempColor = Brushes.Transparent;
+    private Brush _gpuUsageBarColor = Brushes.Transparent;
+    private Brush _gpuTempBarColor = Brushes.Transparent;
 
     // 主机
     private string _memoryText = "N/A";
@@ -76,14 +87,14 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _powerHeaderText = "RAM / PWR";
     private string _powerLabelText = "功耗 · PWR";
     private string _powerSourceBadgeText = "电池供电";
-    private Brush _powerSourceBadgeColor = BatteryBadgeBrush;
-    private Brush _powerSourceBadgeBorderColor = BatteryBadgeBorderBrush;
+    private Brush _powerSourceBadgeColor = Brushes.Transparent;
+    private Brush _powerSourceBadgeBorderColor = Brushes.Transparent;
     private double _memoryPercent;
     private double _batteryPercent;
-    private Brush _memoryColor = HealthyBrush;
-    private Brush _batteryColor = HealthyBrush;
-    private Brush _memoryBarColor = HealthyBrush;
-    private Brush _batteryBarColor = HealthyBrush;
+    private Brush _memoryColor = Brushes.Transparent;
+    private Brush _batteryColor = Brushes.Transparent;
+    private Brush _memoryBarColor = Brushes.Transparent;
+    private Brush _batteryBarColor = Brushes.Transparent;
 
     // 磁盘
     private string _diskReadText = "N/A";
@@ -96,8 +107,8 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _netDownText = "N/A";
 
     // Agent 来源展示
-    private bool _isAntigravitySource;
-    private string _agentSourceDisplayName = "Claude Code";
+    private bool _isAntigravitySource = true;
+    private string _agentSourceDisplayName = "Antigravity";
 
     /// <summary>
     /// 属性变化事件
@@ -110,6 +121,19 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     public MainViewModel(Settings settings)
     {
         _settings = settings;
+
+        ThemePalette palette = ThemeService.CurrentPalette;
+        _healthyBrush = CreateFrozenBrush(palette.Healthy);
+        _warningBrush = CreateFrozenBrush(palette.Warning);
+        _criticalBrush = CreateFrozenBrush(palette.Critical);
+        _mutedBrush = CreateFrozenBrush(palette.TextMuted);
+        _acBadgeBorderBrush = CreateFrozenBrush(Color.FromArgb(0x44, palette.Healthy.R, palette.Healthy.G, palette.Healthy.B));
+        _batteryBadgeBrush = CreateFrozenBrush(palette.AccentWarm);
+        _batteryBadgeBorderBrush = CreateFrozenBrush(Color.FromArgb(0x44, palette.AccentWarm.R, palette.AccentWarm.G, palette.AccentWarm.B));
+        ApplyThemeVisuals(palette);
+        ResetDefaultBrushes();
+
+        ThemeService.ThemeChanged += OnThemeChanged;
 
         // 应用默认灯效
         LedMode defaultMode = (LedMode)settings.DefaultLedMode;
@@ -136,10 +160,22 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>
+    /// 当前生效的 Agent 来源（未配置或旧版 claudecode 值统一回退到 antigravity，保留扩展能力）
+    /// </summary>
+    private string ResolveAgentSource()
+    {
+        string raw = _settings.AgentSource?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(raw) || string.Equals(raw, "claudecode", StringComparison.OrdinalIgnoreCase))
+            return "antigravity";
+
+        return raw.ToLowerInvariant();
+    }
+
+    /// <summary>
     /// 当前是否使用 Antigravity 作为 Agent 来源
     /// </summary>
     private bool IsAntigravityMode =>
-        string.Equals(_settings.AgentSource?.Trim(), "antigravity", StringComparison.OrdinalIgnoreCase);
+        string.Equals(ResolveAgentSource(), "antigravity", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// 当设置中的 Agent 来源变更时立即刷新灯效状态
@@ -151,7 +187,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         _antigravityLatchedMode = null;
         _antigravityLatchedByTimeout = false;
         IsAntigravitySource = IsAntigravityMode;
-        AgentSourceDisplayName = IsAntigravityMode ? "Antigravity" : "Claude Code";
+        AgentSourceDisplayName = IsAntigravityMode ? "Antigravity" : ResolveAgentSource();
         if (IsAntigravityMode)
         {
             _antigravityRunning = IsAntigravityProcessRunning();
@@ -225,13 +261,63 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         _ledIdleTimer?.Stop();
     }
 
+    private void OnThemeChanged(ThemePalette palette)
+    {
+        _healthyBrush = CreateFrozenBrush(palette.Healthy);
+        _warningBrush = CreateFrozenBrush(palette.Warning);
+        _criticalBrush = CreateFrozenBrush(palette.Critical);
+        _mutedBrush = CreateFrozenBrush(palette.TextMuted);
+        _acBadgeBorderBrush = CreateFrozenBrush(Color.FromArgb(0x44, palette.Healthy.R, palette.Healthy.G, palette.Healthy.B));
+        _batteryBadgeBrush = CreateFrozenBrush(palette.AccentWarm);
+        _batteryBadgeBorderBrush = CreateFrozenBrush(Color.FromArgb(0x44, palette.AccentWarm.R, palette.AccentWarm.G, palette.AccentWarm.B));
+        ApplyThemeVisuals(palette);
+
+        if (_hasHardwareData)
+            UpdateHardwareData(_hwData);
+        else
+            ResetDefaultBrushes();
+    }
+
+    private void ApplyThemeVisuals(ThemePalette palette)
+    {
+        AccentCyanColor = palette.Accent;
+        AccentVioletColor = palette.AccentSecondary;
+        AccentSkyColor = palette.AccentTertiary;
+        HealthyColor = palette.Healthy;
+        WarningColor = palette.Warning;
+        NetDownColor = palette.NetDown;
+        double scale = palette.GlowScale;
+        TitleGlowOpacity = 0.58 * scale;
+        MetricGlowOpacity = 0.48 * scale;
+        BadgeGlowOpacity = 0.45 * scale;
+        SubMetricGlowOpacity = 0.46 * scale;
+    }
+
+    private void ResetDefaultBrushes()
+    {
+        CpuUsageColor = _healthyBrush;
+        CpuTempColor = _healthyBrush;
+        CpuUsageBarColor = _healthyBrush;
+        CpuTempBarColor = _healthyBrush;
+        GpuUsageColor = _healthyBrush;
+        GpuTempColor = _healthyBrush;
+        GpuUsageBarColor = _healthyBrush;
+        GpuTempBarColor = _healthyBrush;
+        MemoryColor = _healthyBrush;
+        BatteryColor = _healthyBrush;
+        MemoryBarColor = _healthyBrush;
+        BatteryBarColor = _healthyBrush;
+        PowerSourceBadgeColor = _batteryBadgeBrush;
+        PowerSourceBadgeBorderColor = _batteryBadgeBorderBrush;
+    }
+
     /// <summary>
     /// 更新硬件数据并刷新所有绑定属性
     /// </summary>
     public void UpdateHardwareData(HardwareData data)
     {
         _hwData = data;
-
+        _hasHardwareData = true;
         CpuNameText = data.CpuName;
 
         if (data.CpuUsageValid) // CPU
@@ -245,7 +331,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             CpuUsageText = "N/A";
             CpuUsagePercent = 0;
-            CpuUsageColor = InactiveBrush;
+            CpuUsageColor = _mutedBrush;
             CpuUsageBarColor = Brushes.Transparent;
         }
 
@@ -265,7 +351,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             CpuTempText = "N/A";
             CpuTempPercent = 0;
-            CpuTempColor = InactiveBrush;
+            CpuTempColor = _mutedBrush;
             CpuTempBarColor = Brushes.Transparent;
         }
 
@@ -275,12 +361,12 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             GpuUsageText = "非活动状态";
             GpuUsagePercent = 0;
-            GpuUsageColor = InactiveBrush;
+            GpuUsageColor = _mutedBrush;
             GpuUsageBarColor = Brushes.Transparent;
             GpuFreqText = "";
             GpuTempText = "N/A";
             GpuTempPercent = 0;
-            GpuTempColor = InactiveBrush;
+            GpuTempColor = _mutedBrush;
             GpuTempBarColor = Brushes.Transparent;
         }
         else
@@ -296,7 +382,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             {
                 GpuUsageText = "N/A";
                 GpuUsagePercent = 0;
-                GpuUsageColor = InactiveBrush;
+                GpuUsageColor = _mutedBrush;
                 GpuUsageBarColor = Brushes.Transparent;
             }
 
@@ -316,7 +402,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             {
                 GpuTempText = "N/A";
                 GpuTempPercent = 0;
-                GpuTempColor = InactiveBrush;
+                GpuTempColor = _mutedBrush;
                 GpuTempBarColor = Brushes.Transparent;
             }
         }
@@ -341,7 +427,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             MemoryText = "N/A";
             MemoryPercent = 0;
-            MemoryColor = InactiveBrush;
+            MemoryColor = _mutedBrush;
             MemoryBarColor = Brushes.Transparent;
         }
 
@@ -350,20 +436,22 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             PowerHeaderText = "RAM / PWR";
             PowerLabelText = "功耗 · PWR";
             PowerSourceBadgeText = "电源适配器已接入";
-            PowerSourceBadgeColor = HealthyBrush;
-            PowerSourceBadgeBorderColor = AcBadgeBorderBrush;
+            PowerSourceBadgeColor = _healthyBrush;
+            PowerSourceBadgeBorderColor = _acBadgeBorderBrush;
 
             if (data.SystemPowerValid)
             {
                 BatteryText = $"{data.SystemWatt:F2} W";
                 BatteryPercent = Math.Min(data.SystemWatt / 245 * 100, 100);
                 BatteryColor = GetBrushForValue(data.SystemWatt, 120, 170);
+                BatteryBarColor = BatteryColor;
             }
             else
             {
                 BatteryText = "N/A";
                 BatteryPercent = 0;
-                BatteryColor = InactiveBrush;
+                BatteryColor = _mutedBrush;
+                BatteryBarColor = Brushes.Transparent;
             }
         }
         else
@@ -371,23 +459,24 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             PowerHeaderText = "RAM / BATT";
             PowerLabelText = "功耗 · BATT";
             PowerSourceBadgeText = "电池供电";
-            PowerSourceBadgeColor = BatteryBadgeBrush;
-            PowerSourceBadgeBorderColor = BatteryBadgeBorderBrush;
+            PowerSourceBadgeColor = _batteryBadgeBrush;
+            PowerSourceBadgeBorderColor = _batteryBadgeBorderBrush;
 
             if (data.BatteryValid)
             {
                 BatteryText = $"{data.BatteryWatt:F2} W";
                 BatteryPercent = Math.Min(data.BatteryWatt / 245 * 100, 100);
                 BatteryColor = GetBrushForValue(data.BatteryWatt, 30, 60);
+                BatteryBarColor = BatteryColor;
             }
             else
             {
                 BatteryText = "N/A";
                 BatteryPercent = 0;
-                BatteryColor = InactiveBrush;
+                BatteryColor = _mutedBrush;
+                BatteryBarColor = Brushes.Transparent;
             }
         }
-        BatteryBarColor = BatteryColor;
 
         // 磁盘
         DiskReadText = data.DiskValid ? FormatBytesPerSec(data.DiskReadBps) : "N/A";
@@ -506,9 +595,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     /// </summary>
     public void HandleHookMessage(HookMessage msg)
     {
-        string activeSource = string.IsNullOrWhiteSpace(_settings.AgentSource)
-            ? "claudecode"
-            : _settings.AgentSource.Trim().ToLowerInvariant();
+        string activeSource = ResolveAgentSource();
 
         // 消息带 agent 标识时仅响应当前选中的来源；不带 agent 时兼容旧协议
         if (!string.IsNullOrWhiteSpace(msg.Agent) &&
@@ -626,13 +713,14 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         return $"{bps / (1024 * 1024):F1} MB/s";
     }
 
-    private static Brush GetBrushForValue(double value, double greenThreshold, double yellowThreshold)
+    private Brush GetBrushForValue(double value, double greenThreshold, double yellowThreshold)
     {
         if (value < greenThreshold)
-            return HealthyBrush;
+            return _healthyBrush;
         if (value < yellowThreshold)
-            return WarningBrush;
-        return CriticalBrush;
+            return _warningBrush;
+
+        return _criticalBrush;
     }
 
     private static SolidColorBrush CreateFrozenBrush(Color color)
@@ -1030,11 +1118,82 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         set => SetProperty(ref _agentSourceDisplayName, value, nameof(AgentSourceDisplayName));
     }
 
+    /// <summary>主题主强调色（用于发光效果绑定）</summary>
+    public Color AccentCyanColor
+    {
+        get => _accentCyanColor;
+        set => SetProperty(ref _accentCyanColor, value, nameof(AccentCyanColor));
+    }
+
+    /// <summary>主题次强调色（用于发光效果绑定）</summary>
+    public Color AccentVioletColor
+    {
+        get => _accentVioletColor;
+        set => SetProperty(ref _accentVioletColor, value, nameof(AccentVioletColor));
+    }
+
+    /// <summary>主题第三强调色（用于发光效果绑定）</summary>
+    public Color AccentSkyColor
+    {
+        get => _accentSkyColor;
+        set => SetProperty(ref _accentSkyColor, value, nameof(AccentSkyColor));
+    }
+
+    /// <summary>主题健康色（用于发光效果绑定）</summary>
+    public Color HealthyColor
+    {
+        get => _healthyColor;
+        set => SetProperty(ref _healthyColor, value, nameof(HealthyColor));
+    }
+
+    /// <summary>主题警告色（用于发光效果绑定）</summary>
+    public Color WarningColor
+    {
+        get => _warningColor;
+        set => SetProperty(ref _warningColor, value, nameof(WarningColor));
+    }
+
+    /// <summary>主题网络下载色（用于发光效果绑定）</summary>
+    public Color NetDownColor
+    {
+        get => _netDownColor;
+        set => SetProperty(ref _netDownColor, value, nameof(NetDownColor));
+    }
+
+    /// <summary>卡片标题发光强度</summary>
+    public double TitleGlowOpacity
+    {
+        get => _titleGlowOpacity;
+        set => SetProperty(ref _titleGlowOpacity, value, nameof(TitleGlowOpacity));
+    }
+
+    /// <summary>指标数值发光强度</summary>
+    public double MetricGlowOpacity
+    {
+        get => _metricGlowOpacity;
+        set => SetProperty(ref _metricGlowOpacity, value, nameof(MetricGlowOpacity));
+    }
+
+    /// <summary>徽章发光强度</summary>
+    public double BadgeGlowOpacity
+    {
+        get => _badgeGlowOpacity;
+        set => SetProperty(ref _badgeGlowOpacity, value, nameof(BadgeGlowOpacity));
+    }
+
+    /// <summary>子卡片数值发光强度</summary>
+    public double SubMetricGlowOpacity
+    {
+        get => _subMetricGlowOpacity;
+        set => SetProperty(ref _subMetricGlowOpacity, value, nameof(SubMetricGlowOpacity));
+    }
+
     /// <summary>
     /// 释放资源
     /// </summary>
     public void Dispose()
     {
+        ThemeService.ThemeChanged -= OnThemeChanged;
         _antigravityPostInvocationTimer?.Stop();
         _antigravityPostInvocationTimer = null;
         _antigravityWatchTimer?.Stop();
