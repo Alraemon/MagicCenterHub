@@ -21,6 +21,7 @@ public partial class App : Application
     private bool _ownsMutex;
     private readonly HudTaskbarService _hudTaskbar = new();
     private readonly HudCursorGuard _hudCursor = new();
+    private readonly HudWindowGuard _hudWindowGuard = new();
     private HudDisplayMonitor? _hudMonitor;
     private bool _restartRequested;
     private MainWindow? _mainWindow;
@@ -88,7 +89,8 @@ public partial class App : Application
 
     private void UpdateHudMonitoring(Settings settings)
     {
-        _hudMonitor?.SetEnabled(settings.HideHudTaskbar || settings.BlockHudCursor || settings.AutoStandbyOnHudDisconnect);
+        _hudMonitor?.SetEnabled(settings.HideHudTaskbar || settings.BlockHudCursor ||
+                                settings.KeepOtherWindowsOffHud || settings.AutoStandbyOnHudDisconnect);
     }
 
     private void ApplyHudState(WinForms.Screen? screen, bool layoutChanged)
@@ -99,6 +101,8 @@ public partial class App : Application
         Settings settings = _mainWindow.Settings;
         _hudTaskbar.Refresh(settings.HideHudTaskbar ? screen : null);
         _hudCursor.Refresh(settings.BlockHudCursor ? screen : null);
+        nint mainHandle = new System.Windows.Interop.WindowInteropHelper(_mainWindow).EnsureHandle();
+        _hudWindowGuard.Refresh(settings.KeepOtherWindowsOffHud ? screen : null, mainHandle);
         _mainWindow.UpdateHudState(screen, layoutChanged);
     }
 
@@ -372,6 +376,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _hudMonitor?.Dispose();
+        _hudWindowGuard.Dispose();
         _hudCursor.Dispose();
         _hudTaskbar.Dispose();
         _trayIcon?.Dispose();

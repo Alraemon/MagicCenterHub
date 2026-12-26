@@ -59,6 +59,29 @@ public partial class SettingsWindow : Window
         LoadPresets();
     }
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        CenterOnPrimaryScreen();
+    }
+
+    private void CenterOnPrimaryScreen()
+    {
+        System.Windows.Forms.Screen? primary = System.Windows.Forms.Screen.PrimaryScreen;
+        if (primary == null)
+            return;
+
+        System.Drawing.Rectangle area = primary.WorkingArea;
+        nint handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        System.Windows.Media.Matrix transform = System.Windows.Interop.HwndSource.FromHwnd(handle)?.CompositionTarget?.TransformToDevice
+            ?? System.Windows.Media.Matrix.Identity;
+        double scaleX = transform.M11 > 0 ? transform.M11 : 1.0;
+        double scaleY = transform.M22 > 0 ? transform.M22 : 1.0;
+
+        Left = area.Left / scaleX + Math.Max(0, (area.Width / scaleX - Width) / 2);
+        Top = area.Top / scaleY + Math.Max(0, (area.Height / scaleY - Height) / 2);
+    }
+
 #if DEBUG
     private void AddDebugPrimaryWindowOption()
     {
@@ -142,6 +165,7 @@ public partial class SettingsWindow : Window
         ChkTopMost.IsChecked = _settings.WindowTopMost;
         ChkHideHudTaskbar.IsChecked = _settings.HideHudTaskbar;
         ChkBlockHudCursor.IsChecked = _settings.BlockHudCursor;
+        ChkKeepWindowsOffHud.IsChecked = _settings.KeepOtherWindowsOffHud;
         ChkHudStandby.IsChecked = _settings.AutoStandbyOnHudDisconnect;
 #if DEBUG
         if (_chkDebugPrimaryWindow != null)
@@ -403,6 +427,7 @@ public partial class SettingsWindow : Window
         _settings.WindowTopMost = defaults.WindowTopMost;
         _settings.HideHudTaskbar = defaults.HideHudTaskbar;
         _settings.BlockHudCursor = defaults.BlockHudCursor;
+        _settings.KeepOtherWindowsOffHud = defaults.KeepOtherWindowsOffHud;
         _settings.AutoStandbyOnHudDisconnect = defaults.AutoStandbyOnHudDisconnect;
 #if DEBUG
         _settings.DebugPrimaryWindowMode = defaults.DebugPrimaryWindowMode;
@@ -448,6 +473,7 @@ public partial class SettingsWindow : Window
         _settings.WindowTopMost = ChkTopMost.IsChecked == true;
         _settings.HideHudTaskbar = ChkHideHudTaskbar.IsChecked == true;
         _settings.BlockHudCursor = ChkBlockHudCursor.IsChecked == true;
+        _settings.KeepOtherWindowsOffHud = ChkKeepWindowsOffHud.IsChecked == true;
         _settings.AutoStandbyOnHudDisconnect = ChkHudStandby.IsChecked == true;
 #if DEBUG
         if (_chkDebugPrimaryWindow != null)

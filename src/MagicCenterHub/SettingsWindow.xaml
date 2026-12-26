@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="MagicCenterHub 设置" Width="780" Height="660" MinWidth="660" MinHeight="460"
-        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
+        WindowStartupLocation="Manual" WindowStyle="None" ResizeMode="CanResize"
         Background="{DynamicResource SettingsCanvas}" Foreground="{DynamicResource SettingsText}"
         FontFamily="Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI" FontSize="13"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
@@ -112,6 +112,15 @@
                                         <StackPanel Margin="0,0,12,0">
                                             <Label Content="禁止鼠标进入小屏" Style="{StaticResource FieldLabel}" Target="{Binding ElementName=ChkBlockHudCursor}" />
                                             <TextBlock Text="仅在程序运行时生效，退出后鼠标可以正常进入小屏。" Style="{StaticResource SupportingText}" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Style="{StaticResource RowDivider}" />
+                                    <DockPanel>
+                                        <CheckBox x:Name="ChkKeepWindowsOffHud" DockPanel.Dock="Right" Style="{StaticResource SettingsSwitch}"
+                                                  AutomationProperties.Name="禁止其他窗口进入小屏" />
+                                        <StackPanel Margin="0,0,12,0">
+                                            <Label Content="禁止其他窗口进入小屏" Style="{StaticResource FieldLabel}" Target="{Binding ElementName=ChkKeepWindowsOffHud}" />
+                                            <TextBlock Text="仅在程序运行时生效，将误入小屏的其他窗口（含本程序设置界面）自动移回主屏。" Style="{StaticResource SupportingText}" Margin="0,3,0,0" />
                                         </StackPanel>
                                     </DockPanel>
                                     <Border Style="{StaticResource RowDivider}" />

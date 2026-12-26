@@ -31,6 +31,11 @@ public class Settings
     public bool BlockHudCursor { get; set; }
 
     /// <summary>
+    /// 在程序运行期间禁止除 HUD 主界面外的其他窗口出现在小屏上（含设置界面）。
+    /// </summary>
+    public bool KeepOtherWindowsOffHud { get; set; }
+
+    /// <summary>
     /// 小屏断开时进入托盘待机，重新连接后恢复。
     /// </summary>
     public bool AutoStandbyOnHudDisconnect { get; set; }
